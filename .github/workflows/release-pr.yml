@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   version:
-    uses: stella/.github/.github/workflows/changeset-release-pr.yml@964e75f409643716a2c8ff29c26235f18d2e34a0
+    uses: stella/.github/.github/workflows/changeset-release-pr.yml@7d719a3632282d73b7b66d7e684abd3328879f87
     secrets:
       CHANGELOG_APP_ID: ${{ secrets.CHANGELOG_APP_ID }}
       CHANGELOG_APP_PRIVATE_KEY: ${{ secrets.CHANGELOG_APP_PRIVATE_KEY }}
