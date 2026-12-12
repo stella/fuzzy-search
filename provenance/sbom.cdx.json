@@ -3234,7 +3234,7 @@
       "version": "2.8.3"
     },
     {
-      "bom-ref": "pkg:cargo/napi-build@2.6.0",
+      "bom-ref": "pkg:cargo/napi-build@2.7.0",
       "evidence": {
         "identity": [
           {
@@ -3255,7 +3255,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b899b545d3aa6dca985939059f258c5488d34e4ecf39c274e20009748f4b846d"
+          "content": "adb4c45ca811160461dba7eccc68b66702ddb5c9f30afb16007caac3c0eb6e2a"
         }
       ],
       "licenses": [
@@ -3272,12 +3272,12 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/napi-build@2.6.0",
+      "purl": "pkg:cargo/napi-build@2.7.0",
       "type": "library",
-      "version": "2.6.0"
+      "version": "2.7.0"
     },
     {
-      "bom-ref": "pkg:cargo/napi-derive-backend@7.0.0",
+      "bom-ref": "pkg:cargo/napi-derive-backend@8.0.0",
       "evidence": {
         "identity": [
           {
@@ -3298,7 +3298,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d1fe28c64d8fc12e69f9b817d0febdbe7914555760f1e353106281b8ff99cc90"
+          "content": "32477ed34450779386e6aaa3b33bcf3916035b7de0fee68b73716f65a3894003"
         }
       ],
       "licenses": [
@@ -3315,12 +3315,12 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/napi-derive-backend@7.0.0",
+      "purl": "pkg:cargo/napi-derive-backend@8.0.0",
       "type": "library",
-      "version": "7.0.0"
+      "version": "8.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/napi-derive@3.7.0",
+      "bom-ref": "pkg:cargo/napi-derive@3.7.2",
       "evidence": {
         "identity": [
           {
@@ -3341,7 +3341,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d32eb00f92f84cf462fc328f49082b29c2a7d2eebeb1d447d19c1f9fdd9f89ee"
+          "content": "d3f284288c8a2a4a66519e24dcc0cbfa1b7e0abc37bdd073185c68276f08f3d3"
         }
       ],
       "licenses": [
@@ -3358,9 +3358,9 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/napi-derive@3.7.0",
+      "purl": "pkg:cargo/napi-derive@3.7.2",
       "type": "library",
-      "version": "3.7.0"
+      "version": "3.7.2"
     },
     {
       "bom-ref": "pkg:cargo/napi-sys@3.4.1",
@@ -3406,7 +3406,7 @@
       "version": "3.4.1"
     },
     {
-      "bom-ref": "pkg:cargo/napi@3.16.1",
+      "bom-ref": "pkg:cargo/napi@3.16.2",
       "evidence": {
         "identity": [
           {
@@ -3427,7 +3427,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "907ff7366fb7182e28edd0f08ef8ac5d6b13b8d65a3c0b3a10bf3ac092437d6b"
+          "content": "567c62b9c2d0fae123713f766686ad66a2c75b45ba3ee01ed8b06a7e99bc435b"
         }
       ],
       "licenses": [
@@ -3444,9 +3444,9 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/napi@3.16.1",
+      "purl": "pkg:cargo/napi@3.16.2",
       "type": "library",
-      "version": "3.16.1"
+      "version": "3.16.2"
     },
     {
       "bom-ref": "pkg:cargo/nohash-hasher@0.2.0",
@@ -4782,7 +4782,7 @@
       "version": "1.0.157"
     },
     {
-      "bom-ref": "pkg:cargo/sha2@0.11.1",
+      "bom-ref": "pkg:cargo/sha2@0.11.3",
       "evidence": {
         "identity": [
           {
@@ -4803,7 +4803,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
+          "content": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
         }
       ],
       "licenses": [
@@ -4825,9 +4825,9 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/sha2@0.11.1",
+      "purl": "pkg:cargo/sha2@0.11.3",
       "type": "library",
-      "version": "0.11.1"
+      "version": "0.11.3"
     },
     {
       "bom-ref": "pkg:cargo/shlex@2.0.1",
@@ -6983,29 +6983,29 @@
         "pkg:cargo/ctor@1.0.13",
         "pkg:cargo/futures@0.3.34",
         "pkg:cargo/libc@0.2.191",
-        "pkg:cargo/napi-build@2.6.0",
+        "pkg:cargo/napi-build@2.7.0",
         "pkg:cargo/napi-sys@3.4.1",
         "pkg:cargo/nohash-hasher@0.2.0",
         "pkg:cargo/rustc-hash@2.1.3",
         "pkg:cargo/serde@1.0.228",
         "pkg:cargo/serde_json@1.0.157"
       ],
-      "ref": "pkg:cargo/napi@3.16.1"
+      "ref": "pkg:cargo/napi@3.16.2"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:cargo/napi-build@2.6.0"
+      "ref": "pkg:cargo/napi-build@2.7.0"
     },
     {
       "dependsOn": [
         "pkg:cargo/convert_case@0.12.0",
-        "pkg:cargo/ctor@1.0.13",
-        "pkg:cargo/napi-derive-backend@7.0.0",
+        "pkg:cargo/napi-derive-backend@8.0.0",
         "pkg:cargo/proc-macro2@1.0.107",
         "pkg:cargo/quote@1.0.47",
-        "pkg:cargo/syn@3.0.10"
+        "pkg:cargo/syn@3.0.10",
+        "pkg:cargo/unicode-ident@1.0.27"
       ],
-      "ref": "pkg:cargo/napi-derive@3.7.0"
+      "ref": "pkg:cargo/napi-derive@3.7.2"
     },
     {
       "dependsOn": [
@@ -7015,7 +7015,7 @@
         "pkg:cargo/semver@1.0.28",
         "pkg:cargo/syn@3.0.10"
       ],
-      "ref": "pkg:cargo/napi-derive-backend@7.0.0"
+      "ref": "pkg:cargo/napi-derive-backend@8.0.0"
     },
     {
       "dependsOn": [
@@ -7210,7 +7210,7 @@
         "pkg:cargo/cpufeatures@0.3.1",
         "pkg:cargo/digest@0.11.3"
       ],
-      "ref": "pkg:cargo/sha2@0.11.1"
+      "ref": "pkg:cargo/sha2@0.11.3"
     },
     {
       "dependsOn": [],
@@ -7222,9 +7222,9 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/napi-build@2.6.0",
-        "pkg:cargo/napi-derive@3.7.0",
-        "pkg:cargo/napi@3.16.1",
+        "pkg:cargo/napi-build@2.7.0",
+        "pkg:cargo/napi-derive@3.7.2",
+        "pkg:cargo/napi@3.16.2",
         "pkg:cargo/stella-fuzzy-search-core@1.4.2"
       ],
       "ref": "pkg:cargo/stella-fuzzy-search@1.4.2"
@@ -7235,7 +7235,7 @@
         "pkg:cargo/criterion@0.8.2",
         "pkg:cargo/fst@0.4.7",
         "pkg:cargo/proptest@1.12.0",
-        "pkg:cargo/sha2@0.11.1",
+        "pkg:cargo/sha2@0.11.3",
         "pkg:cargo/unicode-case-mapping@1.0.0",
         "pkg:cargo/unicode-normalization@0.1.26",
         "pkg:cargo/unicode-segmentation@1.13.3"
