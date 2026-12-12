@@ -138,7 +138,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: stella/.github/.github/actions/changeset-policy@156afa9596e6a469c10e329f459168d34a00e0fd
+      - uses: stella/.github/.github/actions/changeset-policy@7d719a3632282d73b7b66d7e684abd3328879f87
         with:
           release-paths: |
             src/**
@@ -192,7 +192,7 @@ jobs:
   napi-ci:
     if: ${{ always() && !cancelled() && needs.check-changes.result == 'success' && (github.event_name != 'pull_request' || needs.trust-check.outputs.trusted == 'true') }}
     needs: [check-changes, trust-check]
-    uses: stella/.github/.github/workflows/rust-napi-ci.yml@964e75f409643716a2c8ff29c26235f18d2e34a0
+    uses: stella/.github/.github/workflows/rust-napi-ci.yml@7d719a3632282d73b7b66d7e684abd3328879f87
     with:
       # Pull requests run one Ubuntu job; the merge queue runs every platform.
       scope: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
