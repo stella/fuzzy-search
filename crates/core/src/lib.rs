@@ -431,21 +431,20 @@ fn normalize_with_map(
 
 #[allow(clippy::arithmetic_side_effects)]
 fn myers_find_ends(
-  pattern: &[char],
+  pattern: &PatternInfo,
   text: &[char],
-  max_dist: u8,
-) -> Vec<(usize, u8)> {
-  let m = pattern.len();
-  if m == 0 || m > 64 || text.is_empty() {
-    return vec![];
-  }
-  let k = i32::from(max_dist);
+) -> impl Iterator<Item = (usize, u8)> {
+  let m = pattern.chars.len();
+  debug_assert!((1..=64).contains(&m), "pattern must fit a Myers word");
+  let k = usize::from(pattern.window_dist);
 
   // Build pattern bitmasks: peq[c] has bit i
   // set iff pattern[i] == c.
   let mut peq: HashMap<char, u64> = HashMap::new();
-  for (i, &c) in pattern.iter().enumerate() {
-    *peq.entry(c).or_insert(0) |= 1u64 << i;
+  if !text.is_empty() {
+    for (i, &c) in pattern.chars.iter().enumerate() {
+      *peq.entry(c).or_insert(0) |= 1u64 << i;
+    }
   }
 
   let mask = if m == 64 { u64::MAX } else { (1u64 << m) - 1 };
@@ -455,13 +454,9 @@ fn myers_find_ends(
   // MV = negative vertical deltas (all 0 init)
   let mut pv: u64 = mask;
   let mut mv: u64 = 0;
-  let Ok(mut score) = i32::try_from(m) else {
-    return vec![];
-  };
+  let mut score = m;
 
-  let mut results = Vec::new();
-
-  for (j, &tc) in text.iter().enumerate() {
+  text.iter().enumerate().filter_map(move |(j, &tc)| {
     let eq = peq.get(&tc).copied().unwrap_or(0);
 
     let xv = eq | mv;
@@ -486,17 +481,11 @@ fn myers_find_ends(
     pv = (mh_shifted | !(xv | ph_shifted)) & mask;
     mv = (ph_shifted & xv) & mask;
 
-    if score <= k {
-      let Some(end) = j.checked_add(1) else {
-        continue;
-      };
-      if let Ok(distance) = u8::try_from(score) {
-        results.push((end, distance));
-      }
+    if score > k {
+      return None;
     }
-  }
-
-  results
+    Some((j.checked_add(1)?, distance_to_u8(score)?))
+  })
 }
 
 // ─── Distance functions ─────────────────────
@@ -863,6 +852,9 @@ struct PatternInfo {
   chars: Vec<char>,
   /// Maximum edit distance.
   max_dist: u8,
+  /// Levenshtein prefilter and lookahead budget. One transposition can
+  /// cost two Levenshtein edits, so Damerau candidates need a wider window.
+  window_dist: u8,
 }
 
 /// Fuzzy string matcher. Finds approximate
@@ -921,9 +913,15 @@ impl FuzzySearch {
           chars.len(),
         )));
       }
+      let window_dist = if use_damerau {
+        expanded_damerau_distance(dist, chars.len())
+      } else {
+        dist
+      };
       infos.push(PatternInfo {
         chars,
         max_dist: dist,
+        window_dist,
       });
     }
 
@@ -944,24 +942,11 @@ impl FuzzySearch {
     self.pattern_count
   }
 
-  /// Find end positions. For Damerau, run Myers
-  /// with expanded distance (2k) as a prefilter
-  /// since Levenshtein(a,b) <= 2 * Damerau(a,b).
-  /// The actual Damerau distance is computed in
-  /// `find_start` during verification.
-  fn find_ends(
-    &self,
-    pattern: &[char],
-    text: &[char],
-    max_dist: u8,
-  ) -> Vec<(usize, u8)> {
-    if self.use_damerau {
-      // Conservative prefilter: any Damerau-k
-      // match has Levenshtein distance <= 2k.
-      let prefilter_dist = expanded_damerau_distance(max_dist, pattern.len());
-      myers_find_ends(pattern, text, prefilter_dist)
+  const fn alignment<'a>(&self, haystack: &'a Haystack) -> Alignment<'a> {
+    if self.whole_words {
+      Alignment::WholeWord(haystack)
     } else {
-      myers_find_ends(pattern, text, max_dist)
+      Alignment::Any
     }
   }
 
@@ -975,30 +960,15 @@ impl FuzzySearch {
     pat: &PatternInfo,
     haystack: &Haystack,
   ) -> Result<Vec<(usize, usize, u8)>> {
-    let pattern = pat.chars.as_slice();
-    let max_dist = pat.max_dist;
-    let ends = self.find_ends(pattern, &haystack.text_chars, max_dist);
-    // For Damerau: use expanded window for
-    // candidate search, but filter by actual
-    // max_dist via the distance function.
-    let window_dist = if self.use_damerau {
-      expanded_damerau_distance(max_dist, pattern.len())
-    } else {
-      max_dist
-    };
-    let alignment = if self.whole_words {
-      Alignment::WholeWord(haystack)
-    } else {
-      Alignment::Any
-    };
+    let ends: Vec<_> = myers_find_ends(pat, &haystack.text_chars).collect();
     let matches = extract_matches(
-      pattern,
+      &pat.chars,
       &haystack.text_chars,
       &ends,
-      window_dist,
-      max_dist,
+      pat.window_dist,
+      pat.max_dist,
       self.use_damerau,
-      alignment,
+      self.alignment(haystack),
     )?;
     matches
       .into_iter()
@@ -1013,9 +983,24 @@ impl FuzzySearch {
   /// within its edit distance.
   pub fn is_match(&self, haystack: &str) -> Result<bool> {
     let prepared = Haystack::new(haystack, self);
+    let alignment = self.alignment(&prepared);
+    // Ranking can change which window wins, but never discards every
+    // verified window. Presence needs neither lookahead nor a result list.
     for pat in &self.patterns {
-      if !self.pattern_matches(pat, &prepared)?.is_empty() {
-        return Ok(true);
+      for (end, dist) in myers_find_ends(pat, &prepared.text_chars) {
+        if find_start(
+          &pat.chars,
+          &prepared.text_chars,
+          end,
+          dist,
+          pat.max_dist,
+          self.use_damerau,
+          alignment,
+        )?
+        .is_some()
+        {
+          return Ok(true);
+        }
       }
     }
     Ok(false)
@@ -1477,6 +1462,50 @@ mod tests {
         .unwrap(),
       "a Xov b"
     );
+  }
+
+  #[test]
+  fn exact_presence_at_myers_word_limits() {
+    for len in [1, 2, 63, 64] {
+      let pattern = "a".repeat(len);
+      let search = matcher_with(&pattern, 0, Options::default());
+      assert!(!search.is_match(&format!("{pattern}b")).unwrap());
+      assert!(search.is_match(&format!("{pattern}b {pattern}")).unwrap());
+    }
+  }
+
+  #[test]
+  fn presence_agrees_with_ranked_matches_across_alignment_modes() {
+    for metric in [Metric::Levenshtein, Metric::DamerauLevenshtein] {
+      for whole_words in [false, true] {
+        let options = Options {
+          metric,
+          whole_words,
+          normalize_diacritics: true,
+          case_insensitive: true,
+          ..Options::default()
+        };
+        let search = matcher_with("čtení", 1, options);
+        // A prefilter hit can fail the boundary or the final distance
+        // check. A later window can still match.
+        for text in [
+          "",
+          "xčteníyz",
+          "xčteníyz C\u{030c}TENÍ",
+          "čtxxi",
+          "čtxxi čtení",
+          "čtneí",
+          "čtneí čtení čtení",
+          "🦊 čteni\u{301}",
+        ] {
+          assert_eq!(
+            search.is_match(text).unwrap(),
+            !search.find_iter_packed(text).unwrap().is_empty(),
+            "{options:?} text={text:?}"
+          );
+        }
+      }
+    }
   }
 
   /// Whole-word completeness and soundness: `is_match` is true exactly when
