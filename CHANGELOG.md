@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.3
+
+### Patch Changes
+
+- [#270](https://github.com/stella/fuzzy-search/pull/270) [`c7b1422`](https://github.com/stella/fuzzy-search/commit/c7b142262b306c6d4f6ab2a13ecd12d5bdd7420e) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Build native and browser ESM packages and their declarations with Bun.
+
+- [#266](https://github.com/stella/fuzzy-search/pull/266) [`d756831`](https://github.com/stella/fuzzy-search/commit/d7568311924a24295a4de21ac8eddd53bc613f0b) Thanks [@dependabot](https://github.com/apps/dependabot)! - Update napi, napi-derive, and napi-build dependencies.
+
+- [#246](https://github.com/stella/fuzzy-search/pull/246) [`07d8a25`](https://github.com/stella/fuzzy-search/commit/07d8a255fcccbc2ae3aba3f7cb9892c8b69b06f4) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Move the WebAssembly packages to `@emnapi/core` and `@emnapi/runtime` 2.0.0-beta.3 with `@napi-rs/wasm-runtime` 1.2.7.
+
+- [#245](https://github.com/stella/fuzzy-search/pull/245) [`4a10d4f`](https://github.com/stella/fuzzy-search/commit/4a10d4f9975423fa3f80d79c32437a7090f8196c) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Build the native binding with napi 3.16 and napi-derive 3.7. `EntityIndexBuilder` calls made while `finishAsync` is pending keep reporting that the builder was consumed.
+
+- [#282](https://github.com/stella/fuzzy-search/pull/282) [`4a60854`](https://github.com/stella/fuzzy-search/commit/4a60854f2c72db542e1985e8a6d4198467d1fef7) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Align the WebAssembly loaders and native build tools on emnapi 2.0.0-beta.6 and the N-API WebAssembly runtime 1.3.0.
+
+- [#257](https://github.com/stella/fuzzy-search/pull/257) [`ea14a5d`](https://github.com/stella/fuzzy-search/commit/ea14a5df39e4a6df2f49ea7afbde2e3b4e5ebfac) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Build native and WebAssembly packages with Rust 1.100.0.
+
+- [#258](https://github.com/stella/fuzzy-search/pull/258) [`58d5d55`](https://github.com/stella/fuzzy-search/commit/58d5d5504a9cc9779d4e9618bc0ee12730715c2f) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Raise the Rust core crate's minimum supported Rust version to 1.100 and reject unused Cargo dependencies at build time.
+
+- [#283](https://github.com/stella/fuzzy-search/pull/283) [`0eed0d2`](https://github.com/stella/fuzzy-search/commit/0eed0d22a2ae81d03ed00d1f430d5ee8182c63c9) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Stop fuzzy presence checks at the first verified match without buffering candidate ends or ranking the remaining matches.
+
 ## 1.4.2
 
 ### Patch Changes
