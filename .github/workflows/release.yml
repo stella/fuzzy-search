@@ -294,7 +294,6 @@ jobs:
     with:
       crate-name: stella-fuzzy-search-core
       manifest-path: crates/core/Cargo.toml
-      rust-toolchain: "1.100.1"
     permissions:
       contents: read
       attestations: write
@@ -316,7 +315,6 @@ jobs:
     with:
       crate-name: stella-fuzzy-search-core
       manifest-path: crates/core/Cargo.toml
-      rust-toolchain: "1.100.1"
     permissions:
       contents: read
       attestations: write
