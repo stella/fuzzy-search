@@ -2,6 +2,7 @@
 node_modules
 
 # Build outputs
+*.bun-check.tsbuildinfo
 target
 dist
 index.js

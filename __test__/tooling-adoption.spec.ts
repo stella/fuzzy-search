@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-import { library } from "@stll/oxlint-config";
+import { bunRules, bunTestRules, library } from "@stll/oxlint-config";
 import {
   portableSafetyPluginSpecifiers,
   portableSafetyRules,
@@ -17,11 +17,18 @@ test("portable safety rules apply to source and every shared override", () => {
   expect(config.jsPlugins).toEqual(
     expect.arrayContaining(portableSafetyPluginSpecifiers),
   );
-  expect(config.rules).toMatchObject(portableSafetyRules);
-  expect(config.overrides).toHaveLength(library().overrides?.length ?? 0);
-  for (const override of config.overrides ?? []) {
-    expect(override.rules).toMatchObject(portableSafetyRules);
-  }
+  expect(config.rules).toMatchObject({ ...bunRules, ...portableSafetyRules });
+  expect(config.overrides).toEqual(
+    library({
+      rules: { ...bunRules, ...portableSafetyRules },
+      overrides: [
+        {
+          files: ["**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
+          rules: bunTestRules,
+        },
+      ],
+    }).overrides,
+  );
   expect(config.options).toEqual(library().options);
 });
 

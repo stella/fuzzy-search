@@ -1,3 +1,9 @@
+## Linting
+
+Use `bun run lint` for native lint and type checking, and `bun fmt` for formatting.
+Use `bun lint --no-script --doctor` to audit native coverage. Suppressions must
+name a rule and a reason (`// oxlint-disable-next-line <rule> -- <reason>`).
+
 ## Repository Specifics
 
 `@stll/fuzzy-search` is a Node/Bun package backed by a Rust Myers approximate substring engine, with native and WASM package outputs.
@@ -6,7 +12,7 @@
 
 - `bun install`
 - `bun run lint`
-- `bun run typecheck` (`bun check --no-pretty --all --project=tsconfig.json`)
+- `bun run typecheck` (`bun check -i --no-pretty --all --project=tsconfig.json`)
 - `bun test`
 - `bun run test:props`
 - `bun run test:runtime:bun`

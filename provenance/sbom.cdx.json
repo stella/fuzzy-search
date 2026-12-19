@@ -6410,61 +6410,6 @@
       "version": "1.3.0"
     },
     {
-      "bom-ref": "pkg:npm/acorn@8.19.0",
-      "description": "ECMAScript parser",
-      "evidence": {
-        "identity": [
-          {
-            "concludedValue": "node_modules/@stll/oxlint-config/node_modules/acorn/package.json",
-            "confidence": 0.7,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.7,
-                "technique": "manifest-analysis",
-                "value": "node_modules/@stll/oxlint-config/node_modules/acorn/package.json"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "location": "scripts/generated-loader-normalization.test.mjs#2"
-          }
-        ]
-      },
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/acornjs/acorn"
-        },
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/acornjs/acorn.git"
-        }
-      ],
-      "group": "",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT",
-            "url": "https://opensource.org/licenses/MIT"
-          }
-        }
-      ],
-      "name": "acorn",
-      "properties": [
-        {
-          "name": "SrcFile",
-          "value": "node_modules/@stll/oxlint-config/node_modules/acorn/package.json"
-        }
-      ],
-      "purl": "pkg:npm/acorn@8.19.0",
-      "scope": "required",
-      "type": "library",
-      "version": "8.19.0"
-    },
-    {
       "bom-ref": "pkg:npm/acorn@8.19.2",
       "description": "ECMAScript parser",
       "evidence": {
@@ -6525,7 +6470,7 @@
           "name": "Evan You"
         }
       ],
-      "bom-ref": "pkg:npm/vite@8.4.1",
+      "bom-ref": "pkg:npm/vite@8.4.3",
       "description": "Native-ESM powered web dev build tool",
       "evidence": {
         "identity": [
@@ -6574,13 +6519,13 @@
           "value": "node_modules/vite/package.json"
         }
       ],
-      "purl": "pkg:npm/vite@8.4.1",
+      "purl": "pkg:npm/vite@8.4.3",
       "scope": "required",
       "tags": [
         "web"
       ],
       "type": "library",
-      "version": "8.4.1"
+      "version": "8.4.3"
     }
   ],
   "compositions": [
