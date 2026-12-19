@@ -12,7 +12,25 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { replaceLoaderVersion, resolveVersion } from "./version-sync.mjs";
+import {
+  bindingVersionsMatch,
+  replaceLoaderVersion,
+  resolveVersion,
+} from "./version-sync.mjs";
+
+test("all checked-in and regenerated binding guards must match the release", () => {
+  for (const operand of [
+    "bindingPackageVersion",
+    "__napiStripBuildMetadata(bindingPackageVersion)",
+  ]) {
+    const current = `if (${operand} !== '1.2.3') throw new Error()`;
+    const stale = current.replace("1.2.3", "1.2.2");
+    expect(bindingVersionsMatch(current, "1.2.3")).toBe(true);
+    expect(bindingVersionsMatch(stale, "1.2.3")).toBe(false);
+    expect(bindingVersionsMatch(current + "\n" + stale, "1.2.3")).toBe(false);
+  }
+  expect(bindingVersionsMatch("expected 1.2.3 but got", "1.2.3")).toBe(false);
+});
 
 describe("Changesets version synchronization", () => {
   test("sync follows the package version while checks follow VERSION", () => {

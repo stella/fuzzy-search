@@ -250,6 +250,21 @@ function platformPackageManifests() {
     );
 }
 
+/** @param {string} source
+ * @param {string} expectedVersion */
+export function bindingVersionsMatch(source, expectedVersion) {
+  // Checked-in loaders compare directly. N-API CLI 3.12 strips build metadata first.
+  const checks = source.matchAll(
+    /\b(?:bindingPackageVersion|__napiStripBuildMetadata\(bindingPackageVersion\)) !== '([^']+)'/gu,
+  );
+  let found = false;
+  for (const [, version] of checks) {
+    if (version !== expectedVersion) return false;
+    found = true;
+  }
+  return found;
+}
+
 /** @param {string} expectedVersion */
 function mismatches(expectedVersion) {
   const meta = packageMeta();
@@ -357,7 +372,7 @@ function mismatches(expectedVersion) {
 
   if (fileExists(meta.indexCjsPath)) {
     const indexCjs = readText(meta.indexCjsPath);
-    if (!indexCjs.includes(`bindingPackageVersion !== '${expectedVersion}'`)) {
+    if (!bindingVersionsMatch(indexCjs, expectedVersion)) {
       results.push(
         `${meta.indexCjsPath}: native binding guard not updated to ${expectedVersion}`,
       );
