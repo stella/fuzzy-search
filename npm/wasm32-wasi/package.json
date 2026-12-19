@@ -41,7 +41,7 @@
   "browser": "fuzzy-search.wasi-browser.js",
   "dependencies": {
     "@emnapi/core": "2.0.0-beta.3",
-    "@emnapi/runtime": "2.0.0-beta.3",
+    "@emnapi/runtime": "2.0.0-beta.6",
     "@napi-rs/wasm-runtime": "1.2.7"
   }
 }
