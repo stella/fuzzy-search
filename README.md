@@ -329,11 +329,11 @@ bun run bench:download  # download corpora
 bun run bench:speed     # speed comparison
 bun run bench:correctness  # oracle verification
 
-bun run lint            # oxlint
+bun run lint            # Bun lint and type checking
 bun run format          # bun fmt + rustfmt
 ```
 
-Run `bun run typecheck` to check types with `bun check --no-pretty --all --project=tsconfig.json`.
+Run `bun run typecheck` to check types with `bun check -i --no-pretty --all --project=tsconfig.json`.
 CI runs it and checks that it rejects a seeded type error.
 Editors continue to use the TypeScript language service because Bun has no language server.
 Bun emits ESM bundles and declarations together for the native and WebAssembly packages.

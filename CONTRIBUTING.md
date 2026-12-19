@@ -17,7 +17,7 @@ a pull request.
 bun install
 bun run build       # native module
 bun test            # run tests
-bun run lint        # oxlint
+bun run lint        # Bun lint and type checking
 bun run format      # bun fmt + rustfmt
 ```
 
