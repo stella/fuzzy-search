@@ -1,7 +1,7 @@
 name: CI
 
 env:
-  HAWK_RUST_TOOLCHAIN: "1.100.0"
+  HAWK_RUST_TOOLCHAIN: "1.100.1"
   HAWK_VERSION: "0.1.18"
 
 on:
@@ -223,7 +223,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.100.1"
       - name: Verify publication boundary
         run: |
           set -euo pipefail
@@ -257,7 +257,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         if: needs.check-changes.outputs.rust-changed == 'true'
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.100.1"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -271,8 +271,8 @@ jobs:
           expected_hawk_script="cargo +${HAWK_RUST_TOOLCHAIN} hawk check --manifest-path Cargo.toml --target-dir target/hawk -D warnings -A hawk::dead_public -A hawk::unnecessary_public -D hawk::unnecessary_restricted_visibility -D hawk::unnecessary_crate_visibility"
           jq -e --arg expected "$expected_hawk_script" \
             '.scripts["rust:hawk"] == $expected' package.json >/dev/null
-          rustup component add rustc-dev --toolchain 1.100.0
-          RUSTC_BOOTSTRAP=1 cargo +1.100.0 install cargo-hawk \
+          rustup component add rustc-dev --toolchain 1.100.1
+          RUSTC_BOOTSTRAP=1 cargo +1.100.1 install cargo-hawk \
             --version "${HAWK_VERSION}" --locked --root "$RUNNER_TEMP/hawk"
           echo "$RUNNER_TEMP/hawk/bin" >> "$GITHUB_PATH"
       - name: Check internal Rust visibility
