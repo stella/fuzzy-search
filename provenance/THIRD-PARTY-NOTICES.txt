@@ -7,7 +7,7 @@ This file is a generated inventory of detected third-party components and declar
 Some licenses may require additional attribution text or redistribution steps.
 
 Project: root
-- @emnapi/runtime 2.0.0-beta.3 — MIT
+- @emnapi/runtime 2.0.0-beta.6 — MIT
 - @napi-rs/wasm-runtime 1.2.7 — MIT
 - acorn 8.19.0 — MIT
 - aho-corasick 1.1.5 — MIT OR Unlicense
