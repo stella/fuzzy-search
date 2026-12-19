@@ -371,50 +371,56 @@ fn choose_boundary_mode(text: &str, unicode_boundaries: bool) -> BoundaryMode {
 // (Latin, Cyrillic, Devanagari, Thai, etc.).
 
 // ─── Text normalization ──────────────────────
-//
-// Normalize text for matching: optional NFD
-// diacritics stripping and case folding. Returns
-// normalized characters and a position map from
-// normalized index → original char index.
 
-fn normalize_with_map(
+// Simple case folding is one scalar to one scalar, even when UTF-8 widths
+// change. Only decomposition can change the character indices.
+enum OriginalText {
+  Unchanged,
+  Folded(Vec<char>),
+  Decomposed {
+    chars: Vec<char>,
+    positions: Vec<usize>,
+  },
+}
+
+fn normalize_text(
   text: &str,
   strip_dia: bool,
   case_insensitive: bool,
+) -> (Vec<char>, OriginalText) {
+  let chars: Vec<char> = text.chars().collect();
+  if strip_dia {
+    let (normalized, positions) = decompose_with_map(&chars, case_insensitive);
+    (normalized, OriginalText::Decomposed { chars, positions })
+  } else if case_insensitive {
+    let folded = chars.iter().copied().map(simple_case_fold).collect();
+    (folded, OriginalText::Folded(chars))
+  } else {
+    (chars, OriginalText::Unchanged)
+  }
+}
+
+fn decompose_with_map(
+  chars: &[char],
+  case_insensitive: bool,
 ) -> (Vec<char>, Vec<usize>) {
-  let orig_chars: Vec<char> = text.chars().collect();
-  let orig_len = orig_chars.len();
+  let mut norm = Vec::with_capacity(chars.len());
+  let mut map = Vec::with_capacity(chars.len().saturating_add(1));
 
-  if !strip_dia && !case_insensitive {
-    let mut map: Vec<usize> = (0..orig_len).collect();
-    map.push(orig_len); // sentinel
-    return (orig_chars, map);
+  for (orig_idx, &ch) in chars.iter().enumerate() {
+    decompose_canonical(ch, |dc| {
+      if !is_combining_mark(dc) {
+        norm.push(if case_insensitive {
+          simple_case_fold(dc)
+        } else {
+          dc
+        });
+        map.push(orig_idx);
+      }
+    });
   }
 
-  let mut norm = Vec::with_capacity(orig_len);
-  let mut map = Vec::with_capacity(orig_len.saturating_add(1));
-
-  for (orig_idx, &ch) in orig_chars.iter().enumerate() {
-    if strip_dia {
-      decompose_canonical(ch, |dc| {
-        if !is_combining_mark(dc) {
-          let normalized = if case_insensitive {
-            simple_case_fold(dc)
-          } else {
-            dc
-          };
-          norm.push(normalized);
-          map.push(orig_idx);
-        }
-      });
-    } else {
-      // case_insensitive only
-      norm.push(simple_case_fold(ch));
-      map.push(orig_idx);
-    }
-  }
-
-  map.push(orig_len); // sentinel
+  map.push(chars.len()); // sentinel
   (norm, map)
 }
 
@@ -572,34 +578,52 @@ fn edit_distance(a: &[char], b: &[char], use_damerau: bool) -> usize {
 /// Normalized haystack plus what is needed to map
 /// spans back to the original text.
 struct Haystack {
-  orig_chars: Vec<char>,
   text_chars: Vec<char>,
-  pos_map: Vec<usize>,
+  original: OriginalText,
   boundary: BoundaryMode,
 }
 
 impl Haystack {
   fn new(haystack: &str, search: &FuzzySearch) -> Self {
-    let (text_chars, pos_map) = normalize_with_map(
+    let (text_chars, original) = normalize_text(
       haystack,
       search.normalize_diacritics,
       search.case_insensitive,
     );
     Self {
-      orig_chars: haystack.chars().collect(),
       text_chars,
-      pos_map,
-      boundary: choose_boundary_mode(haystack, search.unicode_boundaries),
+      original,
+      boundary: choose_boundary_mode(
+        haystack,
+        search.whole_words && search.unicode_boundaries,
+      ),
+    }
+  }
+
+  fn original_chars(&self) -> &[char] {
+    match &self.original {
+      OriginalText::Unchanged => &self.text_chars,
+      OriginalText::Folded(chars) | OriginalText::Decomposed { chars, .. } => {
+        chars
+      }
     }
   }
 
   /// Maps a normalized `[start, end)` span to
   /// original char indices.
   fn original_span(&self, start: usize, end: usize) -> Result<(usize, usize)> {
-    Ok((
-      get_position(&self.pos_map, start)?,
-      original_end_position(&self.pos_map, end)?,
-    ))
+    match &self.original {
+      OriginalText::Unchanged | OriginalText::Folded(_) => {
+        if start > self.text_chars.len() || end > self.text_chars.len() {
+          return Err(offset_error());
+        }
+        Ok((start, end))
+      }
+      OriginalText::Decomposed { positions, .. } => Ok((
+        get_position(positions, start)?,
+        original_end_position(positions, end)?,
+      )),
+    }
   }
 }
 
@@ -620,7 +644,7 @@ impl Alignment<'_> {
       Self::WholeWord(haystack) => {
         let (orig_start, orig_end) = haystack.original_span(start, end)?;
         Ok(haystack.boundary.is_whole_word(
-          &haystack.orig_chars,
+          haystack.original_chars(),
           orig_start,
           orig_end,
         ))
@@ -891,8 +915,7 @@ impl FuzzySearch {
       // so no hard upper limit. But distance >=
       // pattern length means nearly everything
       // matches (useless noise).
-      let (chars, _) =
-        normalize_with_map(&p.pattern, normalize, case_insensitive);
+      let (chars, _) = normalize_text(&p.pattern, normalize, case_insensitive);
       if chars.is_empty() {
         return Err(Error::from_reason("Empty pattern".to_string()));
       }
@@ -1010,7 +1033,7 @@ impl FuzzySearch {
   /// distance]` quads using UTF-16 offsets.
   pub fn find_iter_packed(&self, haystack: &str) -> Result<Vec<u32>> {
     let prepared = Haystack::new(haystack, self);
-    let utf16_map = build_utf16_map(&prepared.orig_chars)?;
+    let utf16_map = build_utf16_map(prepared.original_chars())?;
 
     let mut all: Vec<(u32, u32, u32, u32)> = Vec::new();
 
@@ -1061,7 +1084,7 @@ impl FuzzySearch {
   /// preserved exactly.
   pub fn find_iter_packed_bytes(&self, haystack: &str) -> Result<Vec<u32>> {
     let prepared = Haystack::new(haystack, self);
-    let byte_map = build_byte_map(haystack, prepared.orig_chars.len())?;
+    let byte_map = build_byte_map(haystack, prepared.original_chars().len())?;
 
     let mut all: Vec<(u32, u32, u32, u32)> = Vec::new();
 
@@ -1116,7 +1139,7 @@ impl FuzzySearch {
     }
 
     let prepared = Haystack::new(haystack, self);
-    let orig_chars = &prepared.orig_chars;
+    let orig_chars = prepared.original_chars();
 
     // Collect all matches across patterns.
     // (start, end, pat_idx, distance)
@@ -1183,8 +1206,9 @@ impl FuzzySearch {
 )]
 mod tests {
   use super::{
-    FuzzySearch, Metric, Options, PatternEntry, edit_distance,
-    is_whole_word_inline, normalize_with_map, original_end_position,
+    BoundaryMode, FuzzySearch, Haystack, Metric, Options, OriginalText,
+    PatternEntry, decompose_with_map, edit_distance, is_whole_word_inline,
+    original_end_position,
   };
 
   fn matcher(pattern: &str) -> FuzzySearch {
@@ -1196,6 +1220,46 @@ mod tests {
       Options::default(),
     )
     .unwrap()
+  }
+
+  #[test]
+  fn unchanged_text_shares_one_buffer_and_skips_unused_boundaries() {
+    let search = matcher_with(
+      "text",
+      0,
+      Options {
+        whole_words: false,
+        ..Options::default()
+      },
+    );
+    let prepared = Haystack::new("ภาษาไทย text", &search);
+    assert!(matches!(prepared.original, OriginalText::Unchanged));
+    assert!(std::ptr::eq(
+      prepared.original_chars(),
+      prepared.text_chars.as_slice()
+    ));
+    assert!(matches!(prepared.boundary, BoundaryMode::Inline));
+  }
+
+  #[test]
+  fn scalar_folding_preserves_original_offsets_and_replacement_context() {
+    let search = matcher_with(
+      "key",
+      0,
+      Options {
+        case_insensitive: true,
+        ..Options::default()
+      },
+    );
+    let text = "🦊 KEY Keep";
+    let prepared = Haystack::new(text, &search);
+    assert!(matches!(prepared.original, OriginalText::Folded(_)));
+    assert_eq!(search.find_iter_packed_bytes(text).unwrap(), [0, 5, 10, 0]);
+    assert_eq!(search.find_iter_packed(text).unwrap(), [0, 3, 6, 0]);
+    assert_eq!(
+      search.replace_all(text, &["X".to_owned()]).unwrap(),
+      "🦊 X Keep"
+    );
   }
 
   #[test]
@@ -1608,15 +1672,15 @@ mod tests {
 
     for _ in 0..20_000 {
       let len = rng.below(8) + 1;
-      let original: String = (0..len)
+      let original = (0..len)
         .map(|_| alphabet[rng.below(alphabet.len())])
-        .collect();
-      let (norm, pos_map) = normalize_with_map(&original, true, rng.boolean());
+        .collect::<Vec<_>>();
+      let (norm, pos_map) = decompose_with_map(&original, rng.boolean());
       if norm.is_empty() {
         continue;
       }
 
-      let orig_len = original.chars().count();
+      let orig_len = original.len();
       // Surviving original indices = the entries of pos_map before its sentinel.
       let surviving = &pos_map[..norm.len()];
       let survives = |index: usize| surviving.binary_search(&index).is_ok();
