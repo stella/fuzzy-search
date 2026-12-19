@@ -1244,21 +1244,21 @@ mod tests {
   #[test]
   fn scalar_folding_preserves_original_offsets_and_replacement_context() {
     let search = matcher_with(
-      "key",
+      "ice",
       0,
       Options {
         case_insensitive: true,
         ..Options::default()
       },
     );
-    let text = "🦊 KEY Keep";
+    let text = "🦊 İCE İzmir";
     let prepared = Haystack::new(text, &search);
     assert!(matches!(prepared.original, OriginalText::Folded(_)));
-    assert_eq!(search.find_iter_packed_bytes(text).unwrap(), [0, 5, 10, 0]);
+    assert_eq!(search.find_iter_packed_bytes(text).unwrap(), [0, 5, 9, 0]);
     assert_eq!(search.find_iter_packed(text).unwrap(), [0, 3, 6, 0]);
     assert_eq!(
       search.replace_all(text, &["X".to_owned()]).unwrap(),
-      "🦊 X Keep"
+      "🦊 X İzmir"
     );
   }
 
