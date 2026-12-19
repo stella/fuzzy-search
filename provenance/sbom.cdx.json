@@ -4955,7 +4955,7 @@
       "version": "0.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
+      "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.2",
       "evidence": {
         "identity": [
           {
@@ -4980,9 +4980,9 @@
           "value": "fuzz/Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
+      "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.2",
       "type": "library",
-      "version": "1.4.4"
+      "version": "1.4.2"
     },
     {
       "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
@@ -7382,12 +7382,12 @@
         "pkg:cargo/unicode-normalization@0.1.26",
         "pkg:cargo/unicode-segmentation@1.14.0"
       ],
-      "ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4"
+      "ref": "pkg:cargo/stella-fuzzy-search-core@1.4.2"
     },
     {
       "dependsOn": [
         "pkg:cargo/libfuzzer-sys@0.4.13",
-        "pkg:cargo/stella-fuzzy-search-core@1.4.4"
+        "pkg:cargo/stella-fuzzy-search-core@1.4.2"
       ],
       "ref": "pkg:cargo/stella-fuzzy-search-core-fuzz@0.0.0"
     },
