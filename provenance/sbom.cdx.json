@@ -5663,7 +5663,7 @@
       "version": "0.1.26"
     },
     {
-      "bom-ref": "pkg:cargo/unicode-segmentation@1.13.3",
+      "bom-ref": "pkg:cargo/unicode-segmentation@1.14.0",
       "evidence": {
         "identity": [
           {
@@ -5675,42 +5675,6 @@
                 "confidence": 0.6,
                 "technique": "manifest-analysis",
                 "value": "fuzz/Cargo.lock"
-              }
-            ]
-          }
-        ]
-      },
-      "group": "",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
-        }
-      ],
-      "name": "unicode-segmentation",
-      "properties": [
-        {
-          "name": "SrcFile",
-          "value": "fuzz/Cargo.lock"
-        }
-      ],
-      "purl": "pkg:cargo/unicode-segmentation@1.13.3",
-      "type": "library",
-      "version": "1.13.3"
-    },
-    {
-      "bom-ref": "pkg:cargo/unicode-segmentation@1.14.0",
-      "evidence": {
-        "identity": [
-          {
-            "concludedValue": "Cargo.lock",
-            "confidence": 0.6,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.6,
-                "technique": "manifest-analysis",
-                "value": "Cargo.lock"
               }
             ]
           }
@@ -5740,6 +5704,10 @@
         {
           "name": "SrcFile",
           "value": "Cargo.lock"
+        },
+        {
+          "name": "SrcFile",
+          "value": "fuzz/Cargo.lock"
         }
       ],
       "purl": "pkg:cargo/unicode-segmentation@1.14.0",
@@ -7265,7 +7233,6 @@
         "pkg:cargo/sha2@0.11.3",
         "pkg:cargo/unicode-case-mapping@1.0.0",
         "pkg:cargo/unicode-normalization@0.1.26",
-        "pkg:cargo/unicode-segmentation@1.13.3",
         "pkg:cargo/unicode-segmentation@1.14.0"
       ],
       "ref": "pkg:cargo/stella-fuzzy-search-core@1.4.2"
@@ -7442,10 +7409,6 @@
         "pkg:cargo/stella-fuzzy-search-core@1.4.2"
       ],
       "ref": "pkg:cargo/stella-fuzzy-search-core-fuzz@0.0.0"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:cargo/unicode-segmentation@1.13.3"
     },
     {
       "dependsOn": [],
