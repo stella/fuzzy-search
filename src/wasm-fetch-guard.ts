@@ -37,12 +37,3 @@ export function injectWasmFetchGuard(
 
   return code.replace(FETCH_NEEDLE, buildReplacement(packageName));
 }
-
-export function wasmFetchGuardPlugin(packageName: string) {
-  return {
-    name: "stll-wasm-fetch-guard",
-    transform(this: { warn(message: string): void }, code: string, id: string) {
-      return injectWasmFetchGuard(code, id, packageName, this.warn.bind(this));
-    },
-  };
-}

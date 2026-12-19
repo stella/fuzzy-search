@@ -28,4 +28,4 @@
 
 ### TypeScript Tooling
 
-Use `bun run typecheck` for type checking. Editors keep the TypeScript language service because Bun has no language server. tsdown emits declarations with the oxc generator (`dts: { generator: "oxc" }`), so exported APIs need explicit types.
+Use `bun run typecheck` for type checking. Editors keep the TypeScript language service because Bun has no language server. Bun builds ESM and declarations together. Preserve the external NAPI loader and browser fetch guard.
