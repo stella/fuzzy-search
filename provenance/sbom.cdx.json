@@ -4985,7 +4985,7 @@
       "version": "1.4.2"
     },
     {
-      "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.3",
+      "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
       "evidence": {
         "identity": [
           {
@@ -5010,12 +5010,12 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.3",
+      "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
       "type": "library",
-      "version": "1.4.3"
+      "version": "1.4.4"
     },
     {
-      "bom-ref": "pkg:cargo/stella-fuzzy-search@1.4.3",
+      "bom-ref": "pkg:cargo/stella-fuzzy-search@1.4.4",
       "evidence": {
         "identity": [
           {
@@ -5040,9 +5040,9 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/stella-fuzzy-search@1.4.3",
+      "purl": "pkg:cargo/stella-fuzzy-search@1.4.4",
       "type": "library",
-      "version": "1.4.3"
+      "version": "1.4.4"
     },
     {
       "bom-ref": "pkg:cargo/strsim@0.11.1",
@@ -6531,7 +6531,7 @@
   "compositions": [
     {
       "aggregate": "incomplete",
-      "bom-ref": "pkg:npm/@stll/fuzzy-search@1.4.3"
+      "bom-ref": "pkg:npm/@stll/fuzzy-search@1.4.4"
     }
   ],
   "dependencies": [
@@ -7191,9 +7191,9 @@
         "pkg:cargo/napi-build@2.7.0",
         "pkg:cargo/napi-derive@3.8.0",
         "pkg:cargo/napi@3.17.0",
-        "pkg:cargo/stella-fuzzy-search-core@1.4.3"
+        "pkg:cargo/stella-fuzzy-search-core@1.4.4"
       ],
-      "ref": "pkg:cargo/stella-fuzzy-search@1.4.3"
+      "ref": "pkg:cargo/stella-fuzzy-search@1.4.4"
     },
     {
       "dependsOn": [
@@ -7206,7 +7206,7 @@
         "pkg:cargo/unicode-normalization@0.1.26",
         "pkg:cargo/unicode-segmentation@1.14.0"
       ],
-      "ref": "pkg:cargo/stella-fuzzy-search-core@1.4.3"
+      "ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4"
     },
     {
       "dependsOn": [],
@@ -7393,7 +7393,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:npm/@stll/fuzzy-search@1.4.3"
+      "ref": "pkg:npm/@stll/fuzzy-search@1.4.4"
     }
   ],
   "metadata": {
@@ -7403,10 +7403,10 @@
       }
     ],
     "component": {
-      "bom-ref": "pkg:npm/@stll/fuzzy-search@1.4.3",
+      "bom-ref": "pkg:npm/@stll/fuzzy-search@1.4.4",
       "components": [
         {
-          "bom-ref": "pkg:cargo/stella-fuzzy-search@1.4.3",
+          "bom-ref": "pkg:cargo/stella-fuzzy-search@1.4.4",
           "externalReferences": [
             {
               "type": "vcs",
@@ -7423,9 +7423,9 @@
             }
           ],
           "name": "stella-fuzzy-search",
-          "purl": "pkg:cargo/stella-fuzzy-search@1.4.3",
+          "purl": "pkg:cargo/stella-fuzzy-search@1.4.4",
           "type": "application",
-          "version": "1.4.3"
+          "version": "1.4.4"
         },
         {
           "bom-ref": "pkg:cargo/stella-fuzzy-search-core-fuzz@0.0.0",
@@ -7436,7 +7436,7 @@
           "version": "0.0.0"
         },
         {
-          "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.3",
+          "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
           "externalReferences": [
             {
               "type": "vcs",
@@ -7457,9 +7457,9 @@
             }
           ],
           "name": "stella-fuzzy-search-core",
-          "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.3",
+          "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
           "type": "library",
-          "version": "1.4.3"
+          "version": "1.4.4"
         }
       ],
       "description": "Approximate substring matching for Node.js and Bun via a Rust Myers engine exposed through NAPI-RS.",
@@ -7483,9 +7483,9 @@
         }
       ],
       "name": "fuzzy-search",
-      "purl": "pkg:npm/%40stll/fuzzy-search@1.4.3",
+      "purl": "pkg:npm/%40stll/fuzzy-search@1.4.4",
       "type": "application",
-      "version": "1.4.3"
+      "version": "1.4.4"
     },
     "lifecycles": [
       {

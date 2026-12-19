@@ -1,6 +1,6 @@
 [package]
 name = "stella-fuzzy-search-core"
-version = "1.4.3"
+version = "1.4.4"
 edition = "2024"
 rust-version = "1.100"
 description = "Approximate substring matching core"

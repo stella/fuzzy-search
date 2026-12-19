@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.4
+
+### Patch Changes
+
+- [#285](https://github.com/stella/fuzzy-search/pull/285) [`740b402`](https://github.com/stella/fuzzy-search/commit/740b402e124c7eb40eab054886dc9a15c37aef92) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Share unchanged input characters and skip identity position maps for searches without diacritic normalization. Skip word segmentation when whole-word matching is disabled.
+
 ## 1.4.3
 
 ### Patch Changes
