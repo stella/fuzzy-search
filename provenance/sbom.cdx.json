@@ -3277,7 +3277,7 @@
       "version": "2.7.0"
     },
     {
-      "bom-ref": "pkg:cargo/napi-derive-backend@8.0.0",
+      "bom-ref": "pkg:cargo/napi-derive-backend@9.0.0",
       "evidence": {
         "identity": [
           {
@@ -3298,7 +3298,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "32477ed34450779386e6aaa3b33bcf3916035b7de0fee68b73716f65a3894003"
+          "content": "d5cb00f40ad6d2064ce1c7ea998b17ca082012f2cd7b651f5f187da709516bfb"
         }
       ],
       "licenses": [
@@ -3315,12 +3315,12 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/napi-derive-backend@8.0.0",
+      "purl": "pkg:cargo/napi-derive-backend@9.0.0",
       "type": "library",
-      "version": "8.0.0"
+      "version": "9.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/napi-derive@3.7.2",
+      "bom-ref": "pkg:cargo/napi-derive@3.8.0",
       "evidence": {
         "identity": [
           {
@@ -3341,7 +3341,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d3f284288c8a2a4a66519e24dcc0cbfa1b7e0abc37bdd073185c68276f08f3d3"
+          "content": "60484ef47346bd235846174aadcafbad82c419d269c77ad61e942bd2eb743897"
         }
       ],
       "licenses": [
@@ -3358,9 +3358,9 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/napi-derive@3.7.2",
+      "purl": "pkg:cargo/napi-derive@3.8.0",
       "type": "library",
-      "version": "3.7.2"
+      "version": "3.8.0"
     },
     {
       "bom-ref": "pkg:cargo/napi-sys@3.4.1",
@@ -3406,7 +3406,7 @@
       "version": "3.4.1"
     },
     {
-      "bom-ref": "pkg:cargo/napi@3.16.2",
+      "bom-ref": "pkg:cargo/napi@3.17.0",
       "evidence": {
         "identity": [
           {
@@ -3427,7 +3427,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "567c62b9c2d0fae123713f766686ad66a2c75b45ba3ee01ed8b06a7e99bc435b"
+          "content": "6590f9ebfdb0a83d95f51418a2553ddc15351f56777059f63ef4f77f7453aa07"
         }
       ],
       "licenses": [
@@ -3444,9 +3444,9 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/napi@3.16.2",
+      "purl": "pkg:cargo/napi@3.17.0",
       "type": "library",
-      "version": "3.16.2"
+      "version": "3.17.0"
     },
     {
       "bom-ref": "pkg:cargo/nohash-hasher@0.2.0",
@@ -5663,7 +5663,7 @@
       "version": "0.1.26"
     },
     {
-      "bom-ref": "pkg:cargo/unicode-segmentation@1.13.3",
+      "bom-ref": "pkg:cargo/unicode-segmentation@1.14.0",
       "evidence": {
         "identity": [
           {
@@ -5684,7 +5684,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
+          "content": "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
         }
       ],
       "licenses": [
@@ -5710,9 +5710,9 @@
           "value": "fuzz/Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/unicode-segmentation@1.13.3",
+      "purl": "pkg:cargo/unicode-segmentation@1.14.0",
       "type": "library",
-      "version": "1.13.3"
+      "version": "1.14.0"
     },
     {
       "bom-ref": "pkg:cargo/wait-timeout@0.2.1",
@@ -6271,7 +6271,7 @@
           "name": "toyobayashi"
         }
       ],
-      "bom-ref": "pkg:npm/@emnapi/runtime@2.0.0-beta.3",
+      "bom-ref": "pkg:npm/@emnapi/runtime@2.0.0-beta.6",
       "description": "emnapi runtime",
       "evidence": {
         "identity": [
@@ -6315,10 +6315,10 @@
           "value": "node_modules/@emnapi/runtime/package.json"
         }
       ],
-      "purl": "pkg:npm/%40emnapi/runtime@2.0.0-beta.3",
+      "purl": "pkg:npm/%40emnapi/runtime@2.0.0-beta.6",
       "scope": "required",
       "type": "library",
-      "version": "2.0.0-beta.3"
+      "version": "2.0.0-beta.6"
     },
     {
       "authors": [
@@ -6326,7 +6326,7 @@
           "name": "LongYinan (https://github.com/Brooooooklyn)"
         }
       ],
-      "bom-ref": "pkg:npm/@napi-rs/wasm-runtime@1.2.7",
+      "bom-ref": "pkg:npm/@napi-rs/wasm-runtime@1.3.0",
       "description": "Runtime and polyfill for wasm targets",
       "evidence": {
         "identity": [
@@ -6378,13 +6378,68 @@
           "value": "node_modules/@napi-rs/wasm-runtime/package.json"
         }
       ],
-      "purl": "pkg:npm/%40napi-rs/wasm-runtime@1.2.7",
+      "purl": "pkg:npm/%40napi-rs/wasm-runtime@1.3.0",
       "scope": "required",
       "type": "library",
-      "version": "1.2.7"
+      "version": "1.3.0"
     },
     {
       "bom-ref": "pkg:npm/acorn@8.19.0",
+      "description": "ECMAScript parser",
+      "evidence": {
+        "identity": [
+          {
+            "concludedValue": "node_modules/@stll/oxlint-config/node_modules/acorn/package.json",
+            "confidence": 0.7,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.7,
+                "technique": "manifest-analysis",
+                "value": "node_modules/@stll/oxlint-config/node_modules/acorn/package.json"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "location": "scripts/generated-loader-normalization.test.mjs#2"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/acornjs/acorn"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/acornjs/acorn.git"
+        }
+      ],
+      "group": "",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "url": "https://opensource.org/licenses/MIT"
+          }
+        }
+      ],
+      "name": "acorn",
+      "properties": [
+        {
+          "name": "SrcFile",
+          "value": "node_modules/@stll/oxlint-config/node_modules/acorn/package.json"
+        }
+      ],
+      "purl": "pkg:npm/acorn@8.19.0",
+      "scope": "required",
+      "type": "library",
+      "version": "8.19.0"
+    },
+    {
+      "bom-ref": "pkg:npm/acorn@8.19.2",
       "description": "ECMAScript parser",
       "evidence": {
         "identity": [
@@ -6433,10 +6488,10 @@
           "value": "node_modules/acorn/package.json"
         }
       ],
-      "purl": "pkg:npm/acorn@8.19.0",
+      "purl": "pkg:npm/acorn@8.19.2",
       "scope": "required",
       "type": "library",
-      "version": "8.19.0"
+      "version": "8.19.2"
     },
     {
       "authors": [
@@ -6666,7 +6721,7 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/unicode-segmentation@1.13.3"
+        "pkg:cargo/unicode-segmentation@1.14.0"
       ],
       "ref": "pkg:cargo/convert_case@0.12.0"
     },
@@ -6930,7 +6985,7 @@
         "pkg:cargo/serde@1.0.228",
         "pkg:cargo/serde_json@1.0.157"
       ],
-      "ref": "pkg:cargo/napi@3.16.2"
+      "ref": "pkg:cargo/napi@3.17.0"
     },
     {
       "dependsOn": [],
@@ -6939,13 +6994,13 @@
     {
       "dependsOn": [
         "pkg:cargo/convert_case@0.12.0",
-        "pkg:cargo/napi-derive-backend@8.0.0",
+        "pkg:cargo/napi-derive-backend@9.0.0",
         "pkg:cargo/proc-macro2@1.0.107",
         "pkg:cargo/quote@1.0.47",
         "pkg:cargo/syn@3.0.10",
         "pkg:cargo/unicode-ident@1.0.27"
       ],
-      "ref": "pkg:cargo/napi-derive@3.7.2"
+      "ref": "pkg:cargo/napi-derive@3.8.0"
     },
     {
       "dependsOn": [
@@ -6955,7 +7010,7 @@
         "pkg:cargo/semver@1.0.28",
         "pkg:cargo/syn@3.0.10"
       ],
-      "ref": "pkg:cargo/napi-derive-backend@8.0.0"
+      "ref": "pkg:cargo/napi-derive-backend@9.0.0"
     },
     {
       "dependsOn": [
@@ -7163,8 +7218,8 @@
     {
       "dependsOn": [
         "pkg:cargo/napi-build@2.7.0",
-        "pkg:cargo/napi-derive@3.7.2",
-        "pkg:cargo/napi@3.16.2",
+        "pkg:cargo/napi-derive@3.8.0",
+        "pkg:cargo/napi@3.17.0",
         "pkg:cargo/stella-fuzzy-search-core@1.4.2"
       ],
       "ref": "pkg:cargo/stella-fuzzy-search@1.4.2"
@@ -7178,7 +7233,7 @@
         "pkg:cargo/sha2@0.11.3",
         "pkg:cargo/unicode-case-mapping@1.0.0",
         "pkg:cargo/unicode-normalization@0.1.26",
-        "pkg:cargo/unicode-segmentation@1.13.3"
+        "pkg:cargo/unicode-segmentation@1.14.0"
       ],
       "ref": "pkg:cargo/stella-fuzzy-search-core@1.4.2"
     },
@@ -7260,7 +7315,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:cargo/unicode-segmentation@1.13.3"
+      "ref": "pkg:cargo/unicode-segmentation@1.14.0"
     },
     {
       "dependsOn": [

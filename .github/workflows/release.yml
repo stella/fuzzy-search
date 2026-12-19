@@ -79,7 +79,7 @@ jobs:
           node-version-file: .node-version
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.100.1"
       - name: Check crates.io version
         id: preflight
         run: node scripts/crate-release.mjs preflight
@@ -108,7 +108,7 @@ jobs:
       - run: node scripts/version-sync.mjs check
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
-          toolchain: "1.100.0"
+          toolchain: "1.100.1"
           components: clippy, rustfmt
           targets: wasm32-wasip1-threads
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -294,7 +294,6 @@ jobs:
     with:
       crate-name: stella-fuzzy-search-core
       manifest-path: crates/core/Cargo.toml
-      rust-toolchain: "1.100.0"
     permissions:
       contents: read
       attestations: write
@@ -316,7 +315,6 @@ jobs:
     with:
       crate-name: stella-fuzzy-search-core
       manifest-path: crates/core/Cargo.toml
-      rust-toolchain: "1.100.0"
     permissions:
       contents: read
       attestations: write
