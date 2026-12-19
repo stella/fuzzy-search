@@ -241,7 +241,6 @@ return {
 }`);
       const harness = createHarness();
 
-      // oxlint-disable-next-line typescript/await-thenable, typescript/no-confusing-void-expression -- Function-created fixture types are opaque to the type-aware linter.
       await expect(harness.prepare()).rejects.toThrow("scheduling failed");
       expect(harness.state()).toMatchObject({
         finishCount: 0,
@@ -299,7 +298,6 @@ return {
         ),
       ]);
 
-      // oxlint-disable-next-line typescript/await-thenable, typescript/no-confusing-void-expression -- Function-created fixture types are opaque to the type-aware linter.
       await expect(boundedDrain).rejects.toThrow(
         "macrotask failed after callback",
       );
