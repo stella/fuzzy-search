@@ -8,6 +8,7 @@
     "*.d.cts",
     "src/**/*.ts",
     "*.config.ts",
+    "build-library.ts",
     "__test__/**/*.ts",
     "__bench__/**/*.ts"
   ],

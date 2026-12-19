@@ -79,7 +79,7 @@ jobs:
               - 'package.json'
               - 'bun.lock'
               - 'index.cjs'
-              - 'tsdown.config.ts'
+              - 'build-library.ts'
               - 'scripts/**'
               - 'wasm/**'
               - 'npm/**'
@@ -148,7 +148,7 @@ jobs:
             package.json
             wasm/package.json
             index.cjs
-            tsdown.config.ts
+            build-library.ts
           generated-paths: |
             CHANGELOG.md
             VERSION
