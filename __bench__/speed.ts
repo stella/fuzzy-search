@@ -235,6 +235,15 @@ if (bible) {
   });
 }
 
+if (bible) {
+  corpusScenarios.push({
+    label: `bible.txt (${(bible.length / 1e6).toFixed(1)} MB) × 1 pattern without a match, dist 1`,
+    patterns: [{ pattern: "zyzzyvaqxj", distance: 1 }],
+    haystack: bible,
+    skipSlow: true,
+  });
+}
+
 if (cesNews) {
   corpusScenarios.push({
     label: `Czech news (${(cesNews.length / 1e6).toFixed(1)} MB) × 5 CZ names, dist 1`,

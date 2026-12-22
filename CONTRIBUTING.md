@@ -77,3 +77,21 @@ bun run bench:speed
 Open a [GitHub issue](https://github.com/stella/fuzzy-search/issues).
 For security vulnerabilities, see
 [SECURITY.md](./SECURITY.md).
+
+## Rust policy
+
+Edit workspace members, dependencies and package metadata in Cargo manifests.
+Put policy exceptions and their reasons in `stll-rust-policy.json`. Generation
+replaces TOML comments, so record design notes here.
+
+```sh
+bunx --no-install stll-rust-policy                  # generate
+bunx --no-install stll-rust-policy --check --clippy # check drift, format, lint
+```
+
+Commit the generated files together. CI checks for drift without rewriting them.
+Every tracked `Cargo.toml` must be covered; run `git add` on a new manifest
+before generating.
+
+The `fuzz` crate is a separate Cargo root with its own lockfile;
+`version:sync` updates both.

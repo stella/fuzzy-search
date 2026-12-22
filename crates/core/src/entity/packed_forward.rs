@@ -7,7 +7,7 @@ use super::{AliasForm, AliasInput, AliasJoin, AliasToken, FormId, TokenId};
 use crate::{Error, Result};
 
 #[derive(Debug, PartialEq)]
-pub(super) struct AliasHeader {
+struct AliasHeader {
   entry_id: u32,
   entity_group: u32,
   quality: f64,
@@ -16,7 +16,7 @@ pub(super) struct AliasHeader {
 }
 
 #[derive(Debug, PartialEq)]
-pub(super) struct FormHeader {
+struct FormHeader {
   form: FormId,
   tokens_start: u32,
   tokens_len: u32,
@@ -140,14 +140,14 @@ impl ForwardStore {
     self
       .aliases
       .get(id)
-      .map(|alias| AliasView::Packed { store: self, alias })
+      .map(|alias| AliasView { store: self, alias })
   }
 
   pub(super) fn iter(&self) -> impl ExactSizeIterator<Item = AliasInput> {
     self
       .aliases
       .iter()
-      .map(|alias| AliasView::Packed { store: self, alias }.to_input())
+      .map(|alias| AliasView { store: self, alias }.to_input())
   }
 
   pub(super) const fn native_bytes(&self) -> usize {
@@ -182,66 +182,42 @@ impl ForwardStore {
   }
 }
 
+/// Packed offsets and lengths originate as usize, and `ForwardStore::new`
+/// checks that each range end fits u32, so a start plus a position in its
+/// range cannot wrap. The arrays are immutable afterwards, and no serialized
+/// offsets enter them.
+fn width(value: u32) -> usize {
+  usize::try_from(value).unwrap_or(usize::MAX)
+}
+
 /// Search borrows the packed arrays; candidate checks never reconstruct owned aliases.
 #[derive(Clone, Copy)]
-pub(super) enum AliasView<'a> {
-  #[cfg(test)]
-  Input(&'a AliasInput),
-  Packed {
-    store: &'a ForwardStore,
-    alias: &'a AliasHeader,
-  },
+pub(super) struct AliasView<'a> {
+  store: &'a ForwardStore,
+  alias: &'a AliasHeader,
 }
 
-#[cfg(test)]
-impl<'a> From<&'a AliasInput> for AliasView<'a> {
-  fn from(value: &'a AliasInput) -> Self {
-    Self::Input(value)
-  }
-}
-
-// Ranges originate as usize offsets and their ends are checked to fit u32 during
-// construction. No serialized offsets enter these immutable arrays.
-#[allow(
-  clippy::indexing_slicing,
-  clippy::as_conversions,
-  clippy::cast_possible_truncation,
-  clippy::arithmetic_side_effects
-)]
 impl<'a> AliasView<'a> {
   pub(super) const fn quality(self) -> f64 {
-    match self {
-      #[cfg(test)]
-      Self::Input(alias) => alias.quality,
-      Self::Packed { alias, .. } => alias.quality,
-    }
+    self.alias.quality
   }
 
+  #[expect(
+    clippy::indexing_slicing,
+    reason = "`new` sets forms_start to the end of `forms`, then pushes forms_len forms"
+  )]
   pub(super) fn forms(self) -> impl ExactSizeIterator<Item = FormView<'a>> {
-    let len = match self {
-      #[cfg(test)]
-      Self::Input(alias) => alias.forms.len(),
-      Self::Packed { alias, .. } => alias.forms_len as usize,
-    };
-    (0..len).map(move |position| match self {
-      #[cfg(test)]
-      Self::Input(alias) => FormView::Input(&alias.forms[position]),
-      Self::Packed { store, alias } => FormView::Packed {
-        form: &store.forms[alias.forms_start as usize + position],
-        store,
-      },
+    let Self { store, alias } = self;
+    (0..width(alias.forms_len)).map(move |position| FormView {
+      form: &store.forms[width(alias.forms_start).wrapping_add(position)],
+      store,
     })
   }
 
   fn to_input(self) -> AliasInput {
-    let (entry_id, entity_group) = match self {
-      #[cfg(test)]
-      Self::Input(alias) => (alias.entry_id, alias.entity_group),
-      Self::Packed { alias, .. } => (alias.entry_id, alias.entity_group),
-    };
     AliasInput {
-      entry_id,
-      entity_group,
+      entry_id: self.alias.entry_id,
+      entity_group: self.alias.entity_group,
       quality: self.quality(),
       forms: self
         .forms()
@@ -257,79 +233,58 @@ impl<'a> AliasView<'a> {
 }
 
 #[derive(Clone, Copy)]
-pub(super) enum FormView<'a> {
-  #[cfg(test)]
-  Input(&'a AliasForm),
-  Packed {
-    form: &'a FormHeader,
-    store: &'a ForwardStore,
-  },
+pub(super) struct FormView<'a> {
+  form: &'a FormHeader,
+  store: &'a ForwardStore,
 }
 
-// Each index is within the immutable builder-checked range for this view.
-#[allow(
-  clippy::indexing_slicing,
-  clippy::as_conversions,
-  clippy::cast_possible_truncation,
-  clippy::arithmetic_side_effects
-)]
 impl<'a> FormView<'a> {
   pub(super) const fn form(self) -> FormId {
-    match self {
-      #[cfg(test)]
-      Self::Input(form) => form.form,
-      Self::Packed { form, .. } => form.form,
-    }
-  }
-  pub(super) const fn minimum_total(self) -> f64 {
-    match self {
-      #[cfg(test)]
-      Self::Input(form) => form.minimum_total,
-      Self::Packed { form, .. } => form.minimum_total,
-    }
-  }
-  pub(super) const fn token_count(self) -> usize {
-    match self {
-      #[cfg(test)]
-      Self::Input(form) => form.tokens.len(),
-      Self::Packed { form, .. } => form.tokens_len as usize,
-    }
-  }
-  pub(super) const fn join_count(self) -> usize {
-    match self {
-      #[cfg(test)]
-      Self::Input(form) => form.joins.len(),
-      Self::Packed { form, .. } => form.joins_len as usize,
-    }
+    self.form.form
   }
 
+  pub(super) const fn minimum_total(self) -> f64 {
+    self.form.minimum_total
+  }
+
+  pub(super) fn token_count(self) -> usize {
+    width(self.form.tokens_len)
+  }
+
+  pub(super) fn join_count(self) -> usize {
+    width(self.form.joins_len)
+  }
+
+  #[expect(
+    clippy::indexing_slicing,
+    reason = "`new` stores tokens_len ids at tokens_start and as many weights at weights_start"
+  )]
   pub(super) fn tokens(self) -> impl ExactSizeIterator<Item = AliasToken> + 'a {
-    (0..self.token_count()).map(move |position| match self {
-      #[cfg(test)]
-      Self::Input(form) => form.tokens[position].clone(),
-      Self::Packed { form, store } => {
-        let weight = &store.weights[form.weights_start as usize + position];
-        AliasToken {
-          id: store.tokens[form.tokens_start as usize + position],
-          weight: weight.value,
-          minimum_weight: weight.minimum,
-        }
+    let Self { form, store } = self;
+    (0..self.token_count()).map(move |position| {
+      let weight =
+        &store.weights[width(form.weights_start).wrapping_add(position)];
+      AliasToken {
+        id: store.tokens[width(form.tokens_start).wrapping_add(position)],
+        weight: weight.value,
+        minimum_weight: weight.minimum,
       }
     })
   }
 
+  #[expect(
+    clippy::indexing_slicing,
+    reason = "`new` stores joins_len ids at joins_start and as many pairs at positions_start"
+  )]
   pub(super) fn joins(self) -> impl ExactSizeIterator<Item = AliasJoin> + 'a {
-    (0..self.join_count()).map(move |position| match self {
-      #[cfg(test)]
-      Self::Input(form) => form.joins[position].clone(),
-      Self::Packed { form, store, .. } => {
-        let (left, right) =
-          store.positions[form.positions_start as usize + position];
-        AliasJoin {
-          id: store.joins[form.joins_start as usize + position],
-          left,
-          right,
-        }
+    let Self { form, store } = self;
+    (0..self.join_count()).map(move |position| {
+      let (left, right) =
+        store.positions[width(form.positions_start).wrapping_add(position)];
+      AliasJoin {
+        id: store.joins[width(form.joins_start).wrapping_add(position)],
+        left,
+        right,
       }
     })
   }

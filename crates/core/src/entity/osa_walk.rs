@@ -66,14 +66,11 @@ impl Cells {
   }
 
   fn iter(&self) -> impl Iterator<Item = usize> + '_ {
-    let slice = match self {
-      // SAFETY: `push` transitions to heap storage instead of incrementing
-      // `len` beyond the inline array.
-      #[allow(clippy::indexing_slicing)]
-      Self::Inline { values, len } => &values[..*len],
-      Self::Heap(values) => values,
+    let (values, len) = match self {
+      Self::Inline { values, len } => (values.as_slice(), *len),
+      Self::Heap(values) => (values.as_slice(), values.len()),
     };
-    slice.iter().copied().map(usize::from)
+    values.iter().take(len).copied().map(usize::from)
   }
 
   fn initial(length: usize) -> Self {
@@ -210,7 +207,6 @@ impl OsaAutomaton {
   }
 
   /// Complete one Unicode scalar; only the diagonal band is materialized.
-  #[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
   fn advance(&self, state: &State, character: char) -> State {
     if let (Some(masks), Some(bits)) = (&self.masks, state.bits) {
       return self.advance_bits(state, bits, masks, character);
@@ -220,7 +216,6 @@ impl OsaAutomaton {
 
   /// Hyyrö's bit-parallel OSA recurrence. Work is still charged as if the
   /// diagonal row cells were visited, preserving the public deterministic cost.
-  #[allow(clippy::arithmetic_side_effects)]
   fn advance_bits(
     &self,
     state: &State,
@@ -228,9 +223,9 @@ impl OsaAutomaton {
     masks: &CharacterMasks,
     character: char,
   ) -> State {
-    let length = state.length + 1;
+    let length = state.length.saturating_add(1);
     let start = length.saturating_sub(self.budget);
-    let end = (length + self.budget).min(self.query.len());
+    let end = length.saturating_add(self.budget).min(self.query.len());
     if start > end {
       return Self::dead_state(length);
     }
@@ -277,11 +272,7 @@ impl OsaAutomaton {
     let positive = (negative_horizontal << 1) | !(shifted | zeroes);
 
     // Recover the minimum DP cell from the horizontal difference vectors.
-    let query_bits = if self.query.len() == 64 {
-      u64::MAX
-    } else {
-      (1_u64 << self.query.len()) - 1
-    };
+    let query_bits = top | top.wrapping_sub(1);
     let after_end = if end == 64 {
       0
     } else {
@@ -323,48 +314,49 @@ impl OsaAutomaton {
     }
   }
 
-  #[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
   fn advance_row(&self, state: &State, character: char) -> State {
-    let length = state.length + 1;
+    let length = state.length.saturating_add(1);
     let start = length.saturating_sub(self.budget);
-    let end = (length + self.budget).min(self.query.len());
-    let infinity = self.budget + 1;
+    let end = length.saturating_add(self.budget).min(self.query.len());
+    let infinity = self.budget.saturating_add(1);
     if start > end {
       return Self::dead_state(length);
     }
-    let mut cells = Cells::with_capacity(end - start + 1);
+    let mut cells = Cells::with_capacity(end.abs_diff(start).saturating_add(1));
     for column in start..=end {
-      if column == 0 {
+      let Some(previous_column) = column.checked_sub(1) else {
         cells.push(length.min(infinity));
         continue;
-      }
+      };
       if self.cells.get().saturating_add(self.matches.get()) >= self.limit {
         self.exhausted.set(true);
         return Self::dead_state(length);
       }
-      self.cells.set(self.cells.get() + 1);
+      self.cells.set(self.cells.get().saturating_add(1));
+      let query_character = self.query.get(previous_column);
       let deletion = state
         .row
         .as_deref()
         .map_or(infinity, |row| row.get(column, infinity))
-        + 1;
-      let insertion = cells.last().unwrap_or(infinity) + 1;
+        .saturating_add(1);
+      let insertion = cells.last().unwrap_or(infinity).saturating_add(1);
       let substitution = state
         .row
         .as_deref()
-        .map_or(infinity, |row| row.get(column - 1, infinity))
-        + usize::from(self.query[column - 1] != character);
+        .map_or(infinity, |row| row.get(previous_column, infinity))
+        .saturating_add(usize::from(query_character != Some(&character)));
       let mut value = deletion.min(insertion).min(substitution);
-      if column > 1
-        && state.previous_char == Some(self.query[column - 1])
-        && character == self.query[column - 2]
+      if let Some(transposed_column) = previous_column.checked_sub(1)
+        && state.previous_char.is_some()
+        && state.previous_char.as_ref() == query_character
+        && self.query.get(transposed_column) == Some(&character)
       {
         value = value.min(
           state
             .previous_row
             .as_deref()
-            .map_or(infinity, |row| row.get(column - 2, infinity))
-            + 1,
+            .map_or(infinity, |row| row.get(transposed_column, infinity))
+            .saturating_add(1),
         );
       }
       cells.push(value.min(infinity));
@@ -439,7 +431,6 @@ impl Automaton for OsaAutomaton {
     state.live && !self.exhausted.get()
   }
 
-  #[allow(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
   fn accept(&self, state: &State, byte: u8) -> State {
     if !self.can_match(state) {
       let mut dead = state.clone();
@@ -464,13 +455,20 @@ impl Automaton for OsaAutomaton {
       next.live = false;
       return next;
     }
-    next.utf8[next.filled] = byte;
-    next.filled += 1;
+    // `expected` is at most the buffer length, so a slot is always free.
+    let Some(slot) = next.utf8.get_mut(next.filled) else {
+      next.live = false;
+      return next;
+    };
+    *slot = byte;
+    next.filled = next.filled.saturating_add(1);
     if next.filled < next.expected {
       return next;
     }
-    let character = std::str::from_utf8(&next.utf8[..next.filled])
-      .ok()
+    let character = next
+      .utf8
+      .get(..next.filled)
+      .and_then(|bytes| std::str::from_utf8(bytes).ok())
       .and_then(|text| text.chars().next());
     let Some(character) = character else {
       next.live = false;

@@ -30,6 +30,7 @@ jobs:
       pull-requests: read
     outputs:
       rust-changed: ${{ (steps.filter.outputs.rust == 'true' || steps.toolchain.outputs.changed == 'true') && 'true' || 'false' }}
+      fuzz-changed: ${{ (steps.filter.outputs.fuzz == 'true' || steps.toolchain.outputs.changed == 'true') && 'true' || 'false' }}
       build-changed: ${{ (steps.filter.outputs.build == 'true' || steps.toolchain.outputs.changed == 'true') && 'true' || 'false' }}
       provenance-changed: ${{ (steps.filter.outputs.provenance == 'true' || steps.toolchain.outputs.changed == 'true') && 'true' || 'false' }}
       toolchain-changed: ${{ steps.toolchain.outputs.changed }}
@@ -66,14 +67,28 @@ jobs:
               - 'package.json'
               - 'src/**'
               - 'crates/**'
+              - 'build.rs'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'deny.toml'
+              - 'clippy.toml'
+              - 'rustfmt.toml'
+              - '.cargo/config.toml'
+              - 'stll-rust-policy.json'
+            fuzz:
+              - 'fuzz/**'
+              - 'crates/core/**'
+              - 'package.json'
+              - 'clippy.toml'
+              - 'rustfmt.toml'
+              - '.cargo/config.toml'
+              - 'stll-rust-policy.json'
             build:
               - '__test__/**'
               - 'VERSION'
               - 'src/**'
               - 'crates/**'
+              - 'build.rs'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'package.json'
@@ -155,6 +170,7 @@ jobs:
             Cargo.toml
             crates/core/Cargo.toml
             Cargo.lock
+            fuzz/Cargo.lock
             bun.lock
             package.json
             wasm/package.json
@@ -187,7 +203,18 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun fmt --check
       - run: bun run check:toolchain
-      - run: bun test __test__/tooling-adoption.spec.ts __test__/benchmark-invariants.spec.ts scripts/shared-policy.test.ts scripts/ci-result.test.ts scripts/release-workflow.test.mjs
+      - name: Check Rust policy
+        run: bunx --no-install stll-rust-policy --check
+      # The NAPI workflow lints the main workspace; this lints the fuzz crate.
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        if: needs.check-changes.outputs.fuzz-changed == 'true'
+        with:
+          toolchain: "1.100.1"
+          components: clippy, rustfmt
+      - name: Lint the fuzz crate
+        if: needs.check-changes.outputs.fuzz-changed == 'true'
+        run: bunx --no-install stll-rust-policy --clippy --root fuzz/Cargo.toml
+      - run: bun test __test__/tooling-adoption.spec.ts __test__/benchmark-invariants.spec.ts scripts/shared-policy.test.ts scripts/ci-result.test.ts scripts/release-workflow.test.mjs scripts/version-sync.test.mjs
 
   napi-ci:
     if: ${{ always() && !cancelled() && needs.check-changes.result == 'success' && (github.event_name != 'pull_request' || needs.trust-check.outputs.trusted == 'true') }}
