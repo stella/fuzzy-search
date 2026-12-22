@@ -93,3 +93,51 @@ proptest! {
 fn empty_store_has_no_reconstructed_aliases_or_shared_sequences() {
   assert_storage(&[]);
 }
+
+#[test]
+fn ranges_reach_the_end_of_every_array() {
+  let token = |id, weight| AliasToken {
+    id,
+    weight,
+    minimum_weight: weight,
+  };
+  let join = |id, left, right| AliasJoin { id, left, right };
+  let form = |form, tokens: Vec<AliasToken>, joins| AliasForm {
+    form,
+    minimum_total: 1.0,
+    tokens,
+    joins,
+  };
+  let alias = |entry_id, forms| AliasInput {
+    entry_id,
+    entity_group: 0,
+    quality: 1.0,
+    forms,
+  };
+  let full = alias(
+    0,
+    vec![
+      form(0, vec![token(1, 1.0)], vec![]),
+      form(
+        1,
+        vec![token(2, 2.0), token(3, 3.0)],
+        vec![join(4, 0, 1), join(5, 1, 0)],
+      ),
+    ],
+  );
+  let store = ForwardStore::new(vec![full.clone()]).unwrap();
+  let last = store.get(0).unwrap().forms().last().unwrap();
+  // The last token, weight, join and position are the last array items.
+  let last_token = last.tokens().last().unwrap();
+  assert_eq!(Some(&last_token.id), store.tokens.last());
+  assert_eq!(last_token, token(3, 3.0));
+  let last_join = last.joins().last().unwrap();
+  assert_eq!(Some(&last_join.id), store.joins.last());
+  assert_eq!(last_join, join(5, 1, 0));
+
+  // Empty ranges that start at the end of their arrays, alone and after items.
+  let empty = alias(1, vec![form(0, vec![], vec![])]);
+  assert_storage(std::slice::from_ref(&empty));
+  assert_storage(&[full, empty]);
+  assert!(ForwardStore::new(vec![alias(2, vec![])]).is_err());
+}

@@ -88,7 +88,10 @@ pub struct FuzzyMatch {
 }
 
 #[napi(js_name = "distance")]
-#[allow(clippy::needless_pass_by_value)]
+#[allow(
+  clippy::needless_pass_by_value,
+  reason = "NAPI passes converted arguments by value"
+)]
 #[must_use]
 /// Compute edit distance between two strings.
 /// Uses Unicode characters (not UTF-16 code
@@ -144,7 +147,10 @@ pub struct FuzzySearch {
 }
 
 #[napi]
-#[allow(clippy::needless_pass_by_value)]
+#[expect(
+  clippy::needless_pass_by_value,
+  reason = "NAPI passes converted arguments by value"
+)]
 impl FuzzySearch {
   /// Build a fuzzy matcher from the given
   /// patterns and options.
@@ -384,21 +390,25 @@ pub struct EntitySearchResult {
 const MAX_SAFE_INTEGER: u64 = 0x001F_FFFF_FFFF_FFFF;
 
 // Integers in the checked range are represented exactly by JavaScript numbers.
-#[allow(clippy::as_conversions, clippy::cast_precision_loss)]
 fn safe_number(value: u64) -> Result<f64> {
-  if value > MAX_SAFE_INTEGER {
+  const HIGH_WORD: f64 = 4_294_967_296.0;
+  let words = u32::try_from(value >> 32)
+    .ok()
+    .zip(u32::try_from(value & u64::from(u32::MAX)).ok())
+    .filter(|_| value <= MAX_SAFE_INTEGER);
+  let Some((high, low)) = words else {
     return Err(Error::from_reason(
       "Entity count exceeds JavaScript safe integer range",
     ));
-  }
-  Ok(value as f64)
+  };
+  Ok(f64::from(high).mul_add(HIGH_WORD, f64::from(low)))
 }
 
-// The finite, integral safe-integer check bounds this conversion.
-#[allow(
+#[expect(
   clippy::as_conversions,
   clippy::cast_possible_truncation,
-  clippy::cast_sign_loss
+  clippy::cast_sign_loss,
+  reason = "std has no checked f64 conversion; the safe-integer check bounds it"
 )]
 fn work_limit(value: f64) -> Result<u64> {
   if !value.is_finite()
@@ -479,7 +489,10 @@ impl EntityIndexBuilder {
 
 // NAPI decodes these boundary arguments into owned values.
 #[napi]
-#[allow(clippy::needless_pass_by_value)]
+#[expect(
+  clippy::needless_pass_by_value,
+  reason = "NAPI passes converted arguments by value"
+)]
 impl EntityIndexBuilder {
   #[napi(constructor)]
   pub fn new(options: EntityIndexOptions) -> Result<Self> {
@@ -600,7 +613,10 @@ pub struct EntityIndex {
 
 // NAPI decodes these boundary arguments into owned values.
 #[napi]
-#[allow(clippy::needless_pass_by_value)]
+#[expect(
+  clippy::needless_pass_by_value,
+  reason = "NAPI passes converted arguments by value"
+)]
 impl EntityIndex {
   #[napi(factory)]
   pub fn from_bytes(bytes: Uint8Array) -> Result<Self> {

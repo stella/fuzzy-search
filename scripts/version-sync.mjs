@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -6,7 +6,11 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { formatSbomVersion, parsePackageManifest } from "./release-json.mjs";
+import {
+  formatSbomVersion,
+  isRecord,
+  parsePackageManifest,
+} from "./release-json.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -174,12 +178,6 @@ function replaceSbomVersionForPurl(provenanceSbom, purl, nextVersion) {
 function packageMeta() {
   const root = readPackageManifest(repoPath("package.json"));
   const cargoTomlPath = repoPath("Cargo.toml");
-  const cargoToml = readText(cargoTomlPath);
-  const cargoNameMatch = cargoToml.match(/^name = "([^"]+)"$/m);
-  if (!cargoNameMatch) {
-    throw new Error(`Missing Cargo package name in ${cargoTomlPath}`);
-  }
-
   const [scope, baseName] = root.name.split("/");
   if (!scope || !baseName) {
     throw new Error(`Expected scoped package name, got ${root.name}`);
@@ -187,11 +185,12 @@ function packageMeta() {
 
   return {
     root,
-    cargoName: cargoNameMatch[1],
     optionalPrefix: `${scope}/${baseName}-`,
     packageJsonPath: repoPath("package.json"),
     cargoTomlPath,
     cargoLockPath: repoPath("Cargo.lock"),
+    fuzzCargoLockPath: repoPath("fuzz", "Cargo.lock"),
+    fuzzCargoTomlPath: repoPath("fuzz", "Cargo.toml"),
     bunLockPath: repoPath("bun.lock"),
     indexCjsPath: repoPath("index.cjs"),
     provenanceSbomPath: repoPath("provenance", "sbom.cdx.json"),
@@ -221,15 +220,67 @@ function workspaceCargoTomlPaths() {
   return paths;
 }
 
-function cargoPackageNames(cargoTomlPaths) {
-  return cargoTomlPaths.map((cargoTomlPath) => {
-    const cargoToml = readText(cargoTomlPath);
-    const cargoNameMatch = cargoToml.match(/^name = "([^"]+)"$/m);
-    if (!cargoNameMatch) {
-      throw new Error(`Missing Cargo package name in ${cargoTomlPath}`);
+/** @param {string[]} paths */
+function readCargoWorkspace(paths) {
+  const manifests = paths.map((filePath) => {
+    const source = readText(filePath);
+    const document = Bun.TOML.parse(source);
+    if (!isRecord(document) || !isRecord(document["package"])) {
+      throw new Error(`Missing Cargo package in ${filePath}`);
     }
-    return cargoNameMatch[1];
+    const pkg = document["package"];
+    const name = pkg["name"];
+    if (typeof name !== "string" || !name) {
+      throw new Error(`Missing Cargo package name in ${filePath}`);
+    }
+    // The Rust policy generator records ownership in the leading comments.
+    const header = source.match(/^(?:#[^\n]*\n)*/u)?.[0] ?? "";
+    const versions = new Map([["version", pkg]]);
+    return {
+      filePath,
+      document,
+      header,
+      name,
+      publish: pkg["publish"],
+      versions,
+    };
   });
+  const cargoNames = manifests.map(({ name }) => name);
+  for (const { document, filePath, versions } of manifests) {
+    for (const section of [
+      "dependencies",
+      "dev-dependencies",
+      "build-dependencies",
+    ]) {
+      const dependencies = document[section];
+      if (!isRecord(dependencies)) continue;
+      for (const [key, dependency] of Object.entries(dependencies)) {
+        const name =
+          isRecord(dependency) && typeof dependency["package"] === "string"
+            ? dependency["package"]
+            : key;
+        if (!cargoNames.includes(name)) continue;
+        if (!isRecord(dependency)) {
+          throw new Error(
+            `${filePath}: expected a workspace dependency table for ${section}.${key}`,
+          );
+        }
+        versions.set(`${section}.${key}.version`, dependency);
+      }
+    }
+  }
+  return { manifests, cargoNames };
+}
+
+/** @param {string[]} paths
+ * @param {string} nextVersion */
+export function syncCargoManifestVersions(paths, nextVersion) {
+  const { manifests, cargoNames } = readCargoWorkspace(paths);
+  for (const { filePath, document, header, versions } of manifests) {
+    for (const table of versions.values()) table["version"] = nextVersion;
+    writeText(filePath, header + Bun.TOML.stringify(document));
+  }
+  return cargoNames;
 }
 
 function platformPackageManifests() {
@@ -308,41 +359,26 @@ function mismatches(expectedVersion) {
     }
   }
 
-  const cargoTomlPaths = workspaceCargoTomlPaths();
-  const cargoNames = cargoPackageNames(cargoTomlPaths);
-  for (const cargoTomlPath of cargoTomlPaths) {
-    const cargoToml = readText(cargoTomlPath);
-    const currentCargoName = cargoToml.match(/^name = "([^"]+)"$/m)?.[1];
-    const cargoVersionMatch = cargoToml.match(/^version = "([^"]+)"$/m);
-    if (!cargoVersionMatch || cargoVersionMatch[1] !== expectedVersion) {
-      results.push(
-        `${cargoTomlPath}: version=${cargoVersionMatch?.[1] ?? "<missing>"}`,
-      );
-    }
-    if (
-      currentCargoName === meta.cargoName &&
-      !/^publish = false$/m.test(cargoToml)
-    ) {
-      results.push(`${cargoTomlPath}: NAPI root must remain private`);
-    }
-    if (
-      currentCargoName === "stella-fuzzy-search-core" &&
-      !/^publish = \["crates-io"\]$/m.test(cargoToml)
-    ) {
-      results.push(`${cargoTomlPath}: core must publish only to crates.io`);
-    }
-    for (const cargoName of cargoNames) {
-      const dependencyVersion = cargoToml.match(
-        new RegExp(
-          `^${escapeRegex(cargoName)} = \\{[^\\n]*version = "([^"]+)"`,
-          "m",
-        ),
-      );
-      if (dependencyVersion && dependencyVersion[1] !== expectedVersion) {
-        results.push(
-          `${cargoTomlPath}: dependencies.${cargoName}.version=${dependencyVersion[1]}`,
-        );
+  const { manifests, cargoNames } = readCargoWorkspace(
+    workspaceCargoTomlPaths(),
+  );
+  for (const { filePath, publish, versions } of manifests) {
+    for (const [field, table] of versions) {
+      const version = table["version"];
+      if (version !== expectedVersion) {
+        results.push(`${filePath}: ${field}=${formatSbomVersion(version)}`);
       }
+    }
+    if (filePath === meta.cargoTomlPath && publish !== false) {
+      results.push(`${filePath}: root N-API crate must remain private`);
+    }
+    if (
+      filePath === repoPath("crates", "core", "Cargo.toml") &&
+      (!Array.isArray(publish) ||
+        publish.length !== 1 ||
+        publish[0] !== "crates-io")
+    ) {
+      results.push(`${filePath}: core crate must publish only to crates.io`);
     }
   }
 
@@ -358,6 +394,17 @@ function mismatches(expectedVersion) {
         `${meta.cargoLockPath}: ${cargoName}.version=${cargoLockMatch?.[1] ?? "<missing>"}`,
       );
     }
+  }
+
+  // The fuzz crate has its own lockfile, which records the core version.
+  const fuzzCargoLock = readText(meta.fuzzCargoLockPath);
+  const fuzzCoreVersion = fuzzCargoLock.match(
+    /\[\[package\]\]\nname = "stella-fuzzy-search-core"\nversion = "([^"]+)"/,
+  )?.[1];
+  if (fuzzCoreVersion !== expectedVersion) {
+    results.push(
+      `${meta.fuzzCargoLockPath}: stella-fuzzy-search-core.version=${formatSbomVersion(fuzzCoreVersion)}`,
+    );
   }
 
   const bunLock = readText(meta.bunLockPath);
@@ -466,28 +513,10 @@ function syncVersion(nextVersion) {
     writeJson(manifestPath, manifest);
   }
 
-  const cargoTomlPaths = workspaceCargoTomlPaths();
-  const cargoNames = cargoPackageNames(cargoTomlPaths);
-  for (const cargoTomlPath of cargoTomlPaths) {
-    let cargoToml = readText(cargoTomlPath);
-    cargoToml = replaceRequired(
-      cargoToml,
-      /^version = "([^"]+)"$/m,
-      `version = "${nextVersion}"`,
-      cargoTomlPath,
-    );
-    for (const cargoName of cargoNames) {
-      cargoToml = replaceIfPresent(
-        cargoToml,
-        new RegExp(
-          `^(${escapeRegex(cargoName)} = \\{[^\\n]*version = ")[^"]+(")`,
-          "m",
-        ),
-        `$1${nextVersion}$2`,
-      );
-    }
-    writeText(cargoTomlPath, cargoToml);
-  }
+  const cargoNames = syncCargoManifestVersions(
+    workspaceCargoTomlPaths(),
+    nextVersion,
+  );
 
   for (const cargoName of cargoNames) {
     execFileSync(
@@ -499,6 +528,19 @@ function syncVersion(nextVersion) {
   execFileSync("cargo", ["metadata", "--no-deps", "--format-version", "1"], {
     stdio: "ignore",
   });
+  execFileSync(
+    "cargo",
+    [
+      "update",
+      "--manifest-path",
+      meta.fuzzCargoTomlPath,
+      "-p",
+      "stella-fuzzy-search-core",
+      "--precise",
+      nextVersion,
+    ],
+    { stdio: "inherit" },
+  );
 
   if (fileExists(meta.indexCjsPath)) {
     const indexCjs = replaceLoaderVersion({
@@ -585,7 +627,7 @@ function main() {
 
   if (command !== "sync" && command !== "check") {
     console.error(
-      "Usage: node scripts/version-sync.mjs <sync|check> [--version <semver>] [--tag <git-tag>]",
+      "Usage: bun scripts/version-sync.mjs <sync|check> [--version <semver>] [--tag <git-tag>]",
     );
     process.exit(1);
   }

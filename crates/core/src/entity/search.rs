@@ -729,6 +729,7 @@ pub(super) fn search(
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
   use super::super::oracle;
+  use super::super::packed_forward::ForwardStore;
   use super::super::{
     AliasForm, AliasInput, AliasJoin, AliasToken, BudgetBasis, EditBudget,
     EntityIndex, EntityIndexBuilder, QueryToken, QueryUnit,
@@ -743,6 +744,8 @@ mod tests {
     options: EntityIndexOptions,
     lexicon: Lexicon,
     aliases: Vec<AliasInput>,
+    /// Packed `aliases`; call `pack` after changing them.
+    forward: ForwardStore,
     lists: BTreeMap<PostingList, Vec<(AliasId, f64)>>,
   }
 
@@ -772,10 +775,7 @@ mod tests {
         .unwrap_or(0)
     }
     fn alias(&self, id: AliasId) -> Option<AliasView<'_>> {
-      self
-        .aliases
-        .get(usize::try_from(id).ok()?)
-        .map(AliasView::from)
+      self.forward.get(usize::try_from(id).ok()?)
     }
     fn lexicon(&self, form: FormId) -> Option<&Lexicon> {
       (form < self.options.forms).then_some(&self.lexicon)
@@ -818,6 +818,7 @@ mod tests {
         },
         lexicon: Lexicon::new(&WORDS.map(str::to_owned)).unwrap(),
         aliases: Vec::new(),
+        forward: ForwardStore::new(Vec::new()).unwrap(),
         lists: BTreeMap::new(),
       };
       for (alias_id, row) in rows.iter().enumerate() {
@@ -885,7 +886,20 @@ mod tests {
             .then_with(|| left.0.cmp(&right.0))
         });
       }
+      fixture.pack();
       fixture
+    }
+
+    fn pack(&mut self) {
+      self.forward = ForwardStore::new(self.aliases.clone()).unwrap();
+    }
+
+    fn view(&self, id: usize) -> AliasView<'_> {
+      assert!(
+        self.forward.iter().eq(self.aliases.iter().cloned()),
+        "pack the fixture after changing its aliases"
+      );
+      self.forward.get(id).unwrap()
     }
   }
 
@@ -1047,13 +1061,14 @@ mod tests {
         .collect::<Vec<_>>();
       raw_listed.sort();
       let is_exact = raw_query == raw_listed;
-      assert_eq!(exact(fixture, query, alias.into()).unwrap(), is_exact);
+      assert_eq!(exact(fixture, query, fixture.view(id)).unwrap(), is_exact);
       let score = if is_exact {
         alias.quality
       } else {
         oracle::score(&pairs, &weights, &listed, &minimum, alias.quality)
       };
-      let bound = alias_bound(fixture, query, &prepared, alias.into()).unwrap()
+      let bound = alias_bound(fixture, query, &prepared, fixture.view(id))
+        .unwrap()
         * alias.quality;
       let estimate = oracle::candidate_estimate(
         query,
@@ -1110,6 +1125,7 @@ mod tests {
           .then_with(|| left.0.cmp(&right.0))
       });
     }
+    fixture.pack();
   }
 
   fn assert_extreme_bounds(fixture: &Fixture, query: &EntityQuery) {
@@ -1124,7 +1140,8 @@ mod tests {
     let scores = fixture
       .aliases
       .iter()
-      .map(|alias| {
+      .enumerate()
+      .map(|(id, alias)| {
         let pairs = oracle::candidate_pairs(
           query,
           alias,
@@ -1143,15 +1160,15 @@ mod tests {
           .iter()
           .map(|token| token.minimum_weight)
           .collect::<Vec<_>>();
-        let score = if exact(fixture, query, alias.into()).unwrap() {
+        let score = if exact(fixture, query, fixture.view(id)).unwrap() {
           alias.quality
         } else {
           oracle::score(&pairs, &weights, &listed, &minimum, alias.quality)
         };
-        let bound = if exact(fixture, query, alias.into()).unwrap() {
+        let bound = if exact(fixture, query, fixture.view(id)).unwrap() {
           1.0
         } else {
-          alias_bound(fixture, query, &prepared, alias.into()).unwrap()
+          alias_bound(fixture, query, &prepared, fixture.view(id)).unwrap()
         };
         assert!(
           upper_product(bound, alias.quality) >= score,
@@ -1276,7 +1293,7 @@ mod tests {
         .iter()
         .map(|token| token.minimum_weight)
         .collect::<Vec<_>>();
-      let score = if exact(fixture, query, alias.into()).unwrap() {
+      let score = if exact(fixture, query, fixture.view(alias_id)).unwrap() {
         alias.quality
       } else {
         oracle::score(&pairs, &weights, &listed, &minimum, alias.quality)
@@ -1393,6 +1410,7 @@ mod tests {
       form.form = 1;
       alias.forms.push(form);
     }
+    fixture.pack();
     for (list, postings) in alternate.lists {
       let list = match list {
         PostingList::Token { id, .. } => PostingList::Token { form: 1, id },

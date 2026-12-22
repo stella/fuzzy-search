@@ -29,7 +29,7 @@ jobs:
   sync:
     permissions:
       contents: read
-    uses: stella/.github/.github/workflows/provenance-sync.yml@1213d3f5eba28aa3c223dfc67b94fbd28b90d83b
+    uses: stella/.github/.github/workflows/provenance-sync.yml@a7bf18e381807d6fc6d8dc62ae5e2611294c9337
     with:
       install-command: bun install --frozen-lockfile
       provenance-version: v0.1.3

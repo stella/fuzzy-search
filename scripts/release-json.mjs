@@ -1,5 +1,5 @@
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
-const isRecord = (value) =>
+export const isRecord = (value) =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** @param {unknown} value */

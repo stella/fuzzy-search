@@ -153,7 +153,10 @@ pub enum Metric {
 
 /// Options for constructing a `FuzzySearch`.
 #[derive(bon::Builder, Debug, Clone, Copy, Eq, PartialEq)]
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+  clippy::struct_excessive_bools,
+  reason = "each public option is an independent switch"
+)]
 pub struct Options {
   /// Distance metric.
   #[builder(default = Metric::Levenshtein)]
@@ -269,31 +272,27 @@ struct CharBoundarySet {
 }
 
 impl CharBoundarySet {
-  const BITS_PER_WORD: usize = 64;
-
   fn new(len: usize) -> Self {
     Self {
-      bits: vec![0u64; len.div_ceil(Self::BITS_PER_WORD)],
+      bits: vec![0u64; len.div_ceil(64)],
     }
   }
 
-  #[allow(clippy::arithmetic_side_effects, clippy::integer_division)]
+  /// Word index and bit mask of a position.
+  const fn slot(pos: usize) -> (usize, u64) {
+    (pos >> 6, 1u64 << (pos & 63))
+  }
+
   fn set(&mut self, pos: usize) {
-    let word = pos / Self::BITS_PER_WORD;
-    let bit = pos % Self::BITS_PER_WORD;
-    if let Some(slot) = self.bits.get_mut(word) {
-      *slot |= 1u64 << bit;
+    let (word, mask) = Self::slot(pos);
+    if let Some(bits) = self.bits.get_mut(word) {
+      *bits |= mask;
     }
   }
 
-  #[allow(clippy::arithmetic_side_effects, clippy::integer_division)]
   fn contains(&self, pos: usize) -> bool {
-    let word = pos / Self::BITS_PER_WORD;
-    let bit = pos % Self::BITS_PER_WORD;
-    self
-      .bits
-      .get(word)
-      .is_some_and(|slot| slot & (1u64 << bit) != 0)
+    let (word, mask) = Self::slot(pos);
+    self.bits.get(word).is_some_and(|bits| bits & mask != 0)
   }
 }
 
@@ -435,7 +434,6 @@ fn decompose_with_map(
 // Returns end positions (exclusive, char indices)
 // with their edit distances.
 
-#[allow(clippy::arithmetic_side_effects)]
 fn myers_find_ends(
   pattern: &PatternInfo,
   text: &[char],
@@ -453,8 +451,9 @@ fn myers_find_ends(
     }
   }
 
-  let mask = if m == 64 { u64::MAX } else { (1u64 << m) - 1 };
-  let msb = 1u64 << (m - 1);
+  // One bit per pattern character, and the last character's bit.
+  let mask = pattern.chars.iter().fold(0u64, |bits, _| (bits << 1) | 1);
+  let msb = mask ^ (mask >> 1);
 
   // PV = positive vertical deltas (all +1 init)
   // MV = negative vertical deltas (all 0 init)
@@ -471,12 +470,13 @@ fn myers_find_ends(
     let ph = mv | !(xh | pv);
     let mh = pv & xh;
 
-    // Update score from the m-th bit.
+    // Update score from the m-th bit. It is the edit distance of the
+    // whole pattern, so it stays within 0..=m.
     if ph & msb != 0 {
-      score += 1;
+      score = score.saturating_add(1);
     }
     if mh & msb != 0 {
-      score -= 1;
+      score = score.saturating_sub(1);
     }
 
     // Semi-global: no | 1 on ph shift (free
@@ -498,65 +498,72 @@ fn myers_find_ends(
 
 /// Standard Levenshtein edit distance on char
 /// slices. O(m × n) time, O(n) space.
-#[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 fn levenshtein(a: &[char], b: &[char]) -> usize {
-  let m = a.len();
-  let n = b.len();
-  if m == 0 {
-    return n;
-  }
-  if n == 0 {
-    return m;
+  if a.is_empty() || b.is_empty() {
+    return a.len().max(b.len());
   }
 
-  let mut prev: Vec<usize> = (0..=n).collect();
+  // Distances from the current prefix of `a` to each nonempty prefix of
+  // `b`; the empty prefix costs one deletion per character of `a`.
+  let mut row: Vec<usize> = (1..=b.len()).collect();
 
-  for i in 1..=m {
-    let mut curr = vec![0usize; n + 1];
-    curr[0] = i;
-    for j in 1..=n {
-      let cost = usize::from(a[i - 1] != b[j - 1]);
-      curr[j] = (curr[j - 1] + 1).min(prev[j] + 1).min(prev[j - 1] + cost);
+  for (deletions, ca) in a.iter().enumerate() {
+    let mut diagonal = deletions;
+    let mut left = deletions.saturating_add(1);
+    for (cell, cb) in row.iter_mut().zip(b) {
+      let above = *cell;
+      left = left
+        .min(above)
+        .saturating_add(1)
+        .min(diagonal.saturating_add(usize::from(ca != cb)));
+      *cell = left;
+      diagonal = above;
     }
-    prev = curr;
   }
-  prev[n]
+  row.last().copied().unwrap_or(a.len())
 }
 
 /// Optimal String Alignment (restricted Damerau-
 /// Levenshtein) on char slices. Counts adjacent
 /// transpositions as a single edit.
-#[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub(crate) fn damerau_levenshtein(a: &[char], b: &[char]) -> usize {
-  let m = a.len();
-  let n = b.len();
-  if m == 0 {
-    return n;
-  }
-  if n == 0 {
-    return m;
+  if a.is_empty() || b.is_empty() {
+    return a.len().max(b.len());
   }
 
-  // Need two previous rows for transposition.
-  let mut prev2: Vec<usize> = vec![0; n + 1];
-  let mut prev: Vec<usize> = (0..=n).collect();
+  // As in `levenshtein`, with the row before the previous one for
+  // transpositions: (previous row, row before it).
+  let mut rows: Vec<(usize, usize)> =
+    (1..=b.len()).map(|insertions| (insertions, 0)).collect();
+  let mut last_a = None;
 
-  for i in 1..=m {
-    let mut curr = vec![0usize; n + 1];
-    curr[0] = i;
-    for j in 1..=n {
-      let cost = usize::from(a[i - 1] != b[j - 1]);
-      curr[j] = (curr[j - 1] + 1).min(prev[j] + 1).min(prev[j - 1] + cost);
-      // Transposition: if a[i-1]==b[j-2] and
-      // a[i-2]==b[j-1], swapping is 1 edit.
-      if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-        curr[j] = curr[j].min(prev2[j - 2] + 1);
+  for (deletions, ca) in a.iter().enumerate() {
+    let mut diagonal = deletions;
+    let mut left = deletions.saturating_add(1);
+    let mut last_b = None;
+    // Cells one and two columns to the left in the row before the previous.
+    let mut upper_left = deletions.saturating_sub(1);
+    let mut transposed = 0_usize;
+    for ((previous, before_previous), cb) in rows.iter_mut().zip(b) {
+      let above = *previous;
+      let mut cell = left
+        .min(above)
+        .saturating_add(1)
+        .min(diagonal.saturating_add(usize::from(ca != cb)));
+      if last_b == Some(ca) && last_a == Some(cb) {
+        cell = cell.min(transposed.saturating_add(1));
       }
+      transposed = upper_left;
+      upper_left = *before_previous;
+      *before_previous = above;
+      *previous = cell;
+      diagonal = above;
+      left = cell;
+      last_b = Some(cb);
     }
-    prev2 = prev;
-    prev = curr;
+    last_a = Some(ca);
   }
-  prev[n]
+  rows.last().map_or(a.len(), |(distance, _)| *distance)
 }
 
 /// Dispatch to the correct distance function.
@@ -587,15 +594,15 @@ impl Haystack {
   fn new(haystack: &str, search: &FuzzySearch) -> Self {
     let (text_chars, original) = normalize_text(
       haystack,
-      search.normalize_diacritics,
-      search.case_insensitive,
+      search.options.normalize_diacritics,
+      search.options.case_insensitive,
     );
     Self {
       text_chars,
       original,
       boundary: choose_boundary_mode(
         haystack,
-        search.whole_words && search.unicode_boundaries,
+        search.options.whole_words && search.options.unicode_boundaries,
       ),
     }
   }
@@ -733,7 +740,6 @@ fn find_start(
 // positions. Returns non-overlapping matches
 // sorted by start position.
 
-#[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 fn extract_matches(
   pattern: &[char],
   text: &[char],
@@ -743,75 +749,75 @@ fn extract_matches(
   use_damerau: bool,
   alignment: Alignment<'_>,
 ) -> Result<Vec<(usize, usize, u8)>> {
-  if end_positions.is_empty() {
-    return Ok(vec![]);
-  }
-
   // Greedy left-to-right. For each end position,
   // look ahead in a window of m positions and
   // try find_start for each. Pick the best match
   // (lowest distance, then closest to pattern
   // length, then leftmost start).
   let m = pattern.len();
+  // The window extends 2m + k past its first end to
+  // ensure we catch better matches further ahead
+  // (e.g., an exact match preceded by noisy text).
+  let lookahead = m.saturating_mul(2).saturating_add(usize::from(window_dist));
   let mut matches = Vec::new();
   let mut last_match_end: usize = 0;
-  let mut i = 0;
+  // Myers reports each end position once, in ascending order.
+  let mut remaining = end_positions;
 
-  while i < end_positions.len() {
-    let (end, _) = end_positions[i];
+  while let Some((&(first_end, _), later)) = remaining.split_first() {
+    let window_bound = first_end.saturating_add(lookahead);
+    let mut best: Option<Candidate<'_>> = None;
+    let mut candidates = remaining;
+    let mut contiguous_end = first_end;
 
     // Evaluate candidates in a contiguous window.
-    // Window extends end + 2m + k to ensure we
-    // catch better matches further ahead (e.g.,
-    // an exact match preceded by noisy text).
-    let k = usize::from(window_dist);
-    let window_bound = end + 2 * m + k;
-    let mut best: Option<(usize, usize, u8)> = None;
-    let mut best_end_idx = i;
-    let mut j = i;
-    while j < end_positions.len()
-      && end_positions[j].0 <= window_bound
-      && (j == i || end_positions[j].0 == end_positions[j - 1].0 + 1)
+    while let Some((&(end, dist), after)) = candidates.split_first()
+      && end == contiguous_end
+      && end <= window_bound
     {
-      let (je, jd) = end_positions[j];
-      if let Some((start, actual_dist)) =
-        find_start(pattern, text, je, jd, actual_max, use_damerau, alignment)?
-        && start >= last_match_end
+      if let Some((start, distance)) = find_start(
+        pattern,
+        text,
+        end,
+        dist,
+        actual_max,
+        use_damerau,
+        alignment,
+      )? && start >= last_match_end
       {
-        let len = je - start;
-        let len_diff = len.abs_diff(m);
-        let is_better = match best {
-          None => true,
-          Some((bs, be, bd)) => {
-            let bl = be - bs;
-            let bl_diff = bl.abs_diff(m);
-            actual_dist < bd
-              || (actual_dist == bd && len_diff < bl_diff)
-              || (actual_dist == bd && len_diff == bl_diff && start < bs)
-          }
-        };
-        if is_better {
-          best = Some((start, je, actual_dist));
-          best_end_idx = j;
+        let rank = (distance, end.abs_diff(start).abs_diff(m), start);
+        if best.as_ref().is_none_or(|best| rank < best.rank) {
+          best = Some(Candidate { rank, end, after });
         }
       }
-      j += 1;
+      contiguous_end = end.saturating_add(1);
+      candidates = after;
     }
 
-    if let Some((start, be, dist)) = best {
-      matches.push((start, be, dist));
-      last_match_end = be;
-      // Skip past this match.
-      i = best_end_idx + 1;
-      while i < end_positions.len() && end_positions[i].0 <= be {
-        i += 1;
+    remaining = match best {
+      Some(Candidate {
+        rank: (distance, _, start),
+        end,
+        after,
+      }) => {
+        matches.push((start, end, distance));
+        last_match_end = end;
+        after
       }
-    } else {
-      i += 1;
-    }
+      None => later,
+    };
   }
 
   Ok(matches)
+}
+
+/// The best window so far in `extract_matches`.
+struct Candidate<'a> {
+  /// Distance, difference from the pattern length, start: lowest wins.
+  rank: (u8, usize, usize),
+  end: usize,
+  /// End positions after this one.
+  after: &'a [(usize, u8)],
 }
 
 // ─── Standalone distance function ────────────
@@ -885,14 +891,9 @@ struct PatternInfo {
 /// matches within edit distance k, immune to
 /// typos, OCR errors, and diacritics variants.
 ///
-#[allow(clippy::struct_excessive_bools)]
 pub struct FuzzySearch {
   patterns: Vec<PatternInfo>,
-  normalize_diacritics: bool,
-  case_insensitive: bool,
-  whole_words: bool,
-  unicode_boundaries: bool,
-  use_damerau: bool,
+  options: Options,
   pattern_count: u32,
 }
 
@@ -900,11 +901,6 @@ impl FuzzySearch {
   /// Build a fuzzy matcher from the given
   /// patterns and options.
   pub fn new(patterns: Vec<PatternEntry>, options: Options) -> Result<Self> {
-    let normalize = options.normalize_diacritics;
-    let case_insensitive = options.case_insensitive;
-    let whole_words = options.whole_words;
-    let unicode_boundaries = options.unicode_boundaries;
-    let use_damerau = options.metric == Metric::DamerauLevenshtein;
     let pattern_count = usize_to_u32(patterns.len())?;
 
     let mut infos = Vec::with_capacity(patterns.len());
@@ -915,7 +911,11 @@ impl FuzzySearch {
       // so no hard upper limit. But distance >=
       // pattern length means nearly everything
       // matches (useless noise).
-      let (chars, _) = normalize_text(&p.pattern, normalize, case_insensitive);
+      let (chars, _) = normalize_text(
+        &p.pattern,
+        options.normalize_diacritics,
+        options.case_insensitive,
+      );
       if chars.is_empty() {
         return Err(Error::from_reason("Empty pattern".to_string()));
       }
@@ -936,7 +936,7 @@ impl FuzzySearch {
           chars.len(),
         )));
       }
-      let window_dist = if use_damerau {
+      let window_dist = if options.metric == Metric::DamerauLevenshtein {
         expanded_damerau_distance(dist, chars.len())
       } else {
         dist
@@ -950,11 +950,7 @@ impl FuzzySearch {
 
     Ok(Self {
       patterns: infos,
-      normalize_diacritics: normalize,
-      case_insensitive,
-      whole_words,
-      unicode_boundaries,
-      use_damerau,
+      options,
       pattern_count,
     })
   }
@@ -965,8 +961,12 @@ impl FuzzySearch {
     self.pattern_count
   }
 
+  fn use_damerau(&self) -> bool {
+    self.options.metric == Metric::DamerauLevenshtein
+  }
+
   const fn alignment<'a>(&self, haystack: &'a Haystack) -> Alignment<'a> {
-    if self.whole_words {
+    if self.options.whole_words {
       Alignment::WholeWord(haystack)
     } else {
       Alignment::Any
@@ -990,7 +990,7 @@ impl FuzzySearch {
       &ends,
       pat.window_dist,
       pat.max_dist,
-      self.use_damerau,
+      self.use_damerau(),
       self.alignment(haystack),
     )?;
     matches
@@ -1017,7 +1017,7 @@ impl FuzzySearch {
           end,
           dist,
           pat.max_dist,
-          self.use_damerau,
+          self.use_damerau(),
           alignment,
         )?
         .is_some()
@@ -1207,9 +1207,10 @@ impl FuzzySearch {
 mod tests {
   use super::{
     BoundaryMode, FuzzySearch, Haystack, Metric, Options, OriginalText,
-    PatternEntry, decompose_with_map, edit_distance, is_whole_word_inline,
-    original_end_position,
+    PatternEntry, damerau_levenshtein, decompose_with_map, distance,
+    edit_distance, is_whole_word_inline, levenshtein, original_end_position,
   };
+  use proptest::prelude::*;
 
   fn matcher(pattern: &str) -> FuzzySearch {
     FuzzySearch::new(
@@ -1535,6 +1536,78 @@ mod tests {
       let search = matcher_with(&pattern, 0, Options::default());
       assert!(!search.is_match(&format!("{pattern}b")).unwrap());
       assert!(search.is_match(&format!("{pattern}b {pattern}")).unwrap());
+    }
+  }
+
+  #[test]
+  fn myers_word_limits_report_an_edit_at_the_end_of_the_text() {
+    for len in [2, 63, 64] {
+      let pattern = format!("{}b", "a".repeat(len - 1));
+      let search = matcher_with(&pattern, 1, Options::default());
+      let text = format!("é {}c", "a".repeat(len - 1));
+      let end = u32::try_from(len).unwrap() + 2;
+      assert_eq!(search.find_iter_packed(&text).unwrap(), [0, 2, end, 1]);
+      let long = "🦊 ".repeat(20_000);
+      let start = u32::try_from(long.encode_utf16().count()).unwrap();
+      assert_eq!(
+        search
+          .find_iter_packed(&format!("{long}{pattern}"))
+          .unwrap(),
+        [0, start, start + end - 2, 0]
+      );
+      assert_eq!(search.find_iter_packed("").unwrap(), Vec::<u32>::new());
+    }
+  }
+
+  #[test]
+  fn an_empty_side_costs_the_length_of_the_other() {
+    let long = "é🦊".repeat(500_000);
+    for metric in [Metric::Levenshtein, Metric::DamerauLevenshtein] {
+      assert_eq!(distance("", &long, metric), 1_000_000);
+      assert_eq!(distance(&long, "", metric), 1_000_000);
+      assert_eq!(distance("", "", metric), 0);
+    }
+  }
+
+  /// The defining recurrence over prefixes, one full matrix.
+  fn matrix_distance(a: &[char], b: &[char], transpositions: bool) -> usize {
+    let mut cells = vec![vec![0; b.len() + 1]; a.len() + 1];
+    for i in 0..=a.len() {
+      for j in 0..=b.len() {
+        cells[i][j] = if i == 0 || j == 0 {
+          i + j
+        } else {
+          let changed = usize::from(a[i - 1] != b[j - 1]);
+          let mut cell = (cells[i - 1][j] + 1)
+            .min(cells[i][j - 1] + 1)
+            .min(cells[i - 1][j - 1] + changed);
+          if transpositions
+            && i > 1
+            && j > 1
+            && a[i - 1] == b[j - 2]
+            && a[i - 2] == b[j - 1]
+          {
+            cell = cell.min(cells[i - 2][j - 2] + 1);
+          }
+          cell
+        };
+      }
+    }
+    cells[a.len()][b.len()]
+  }
+
+  proptest! {
+    #![proptest_config(ProptestConfig::with_cases(2_000))]
+    #[test]
+    fn distances_agree_with_the_full_matrix(
+      a in prop::collection::vec(prop::sample::select(vec!['a', 'b', 'é', '🦊']), 0..12),
+      b in prop::collection::vec(prop::sample::select(vec!['a', 'b', 'é', '🦊']), 0..12),
+    ) {
+      prop_assert_eq!(levenshtein(&a, &b), matrix_distance(&a, &b, false));
+      prop_assert_eq!(
+        damerau_levenshtein(&a, &b),
+        matrix_distance(&a, &b, true)
+      );
     }
   }
 

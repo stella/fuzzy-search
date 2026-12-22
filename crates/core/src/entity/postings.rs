@@ -415,11 +415,11 @@ fn encode_impact(impact: f64, quantum: f64) -> Result<u16> {
   if !scaled.is_finite() || scaled > f64::from(u16::MAX) {
     return Err(Error::from_reason("Posting impact cannot be quantized"));
   }
-  // `scaled` is finite, nonnegative, integral, and bounded by u16::MAX.
-  #[allow(
+  #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::as_conversions
+    clippy::as_conversions,
+    reason = "std has no checked f64 conversion; `scaled` is integral and within u16"
   )]
   let mut encoded = scaled as u16;
   if decode_impact(encoded, quantum) < impact {
