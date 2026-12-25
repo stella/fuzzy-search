@@ -4955,7 +4955,7 @@
       "version": "0.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
+      "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.5",
       "evidence": {
         "identity": [
           {
@@ -4984,12 +4984,12 @@
           "value": "fuzz/Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
+      "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.5",
       "type": "library",
-      "version": "1.4.4"
+      "version": "1.4.5"
     },
     {
-      "bom-ref": "pkg:cargo/stella-fuzzy-search@1.4.4",
+      "bom-ref": "pkg:cargo/stella-fuzzy-search@1.4.5",
       "evidence": {
         "identity": [
           {
@@ -5014,9 +5014,9 @@
           "value": "Cargo.lock"
         }
       ],
-      "purl": "pkg:cargo/stella-fuzzy-search@1.4.4",
+      "purl": "pkg:cargo/stella-fuzzy-search@1.4.5",
       "type": "library",
-      "version": "1.4.4"
+      "version": "1.4.5"
     },
     {
       "bom-ref": "pkg:cargo/strsim@0.11.1",
@@ -6505,7 +6505,7 @@
   "compositions": [
     {
       "aggregate": "incomplete",
-      "bom-ref": "pkg:npm/@stll/fuzzy-search@1.4.4"
+      "bom-ref": "pkg:npm/@stll/fuzzy-search@1.4.5"
     }
   ],
   "dependencies": [
@@ -7165,9 +7165,9 @@
         "pkg:cargo/napi-build@2.7.0",
         "pkg:cargo/napi-derive@3.8.0",
         "pkg:cargo/napi@3.17.0",
-        "pkg:cargo/stella-fuzzy-search-core@1.4.4"
+        "pkg:cargo/stella-fuzzy-search-core@1.4.5"
       ],
-      "ref": "pkg:cargo/stella-fuzzy-search@1.4.4"
+      "ref": "pkg:cargo/stella-fuzzy-search@1.4.5"
     },
     {
       "dependsOn": [
@@ -7180,7 +7180,7 @@
         "pkg:cargo/unicode-normalization@0.1.26",
         "pkg:cargo/unicode-segmentation@1.14.0"
       ],
-      "ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4"
+      "ref": "pkg:cargo/stella-fuzzy-search-core@1.4.5"
     },
     {
       "dependsOn": [],
@@ -7351,13 +7351,13 @@
     {
       "dependsOn": [
         "pkg:cargo/libfuzzer-sys@0.4.13",
-        "pkg:cargo/stella-fuzzy-search-core@1.4.4"
+        "pkg:cargo/stella-fuzzy-search-core@1.4.5"
       ],
       "ref": "pkg:cargo/stella-fuzzy-search-core-fuzz@0.0.0"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:npm/@stll/fuzzy-search@1.4.4"
+      "ref": "pkg:npm/@stll/fuzzy-search@1.4.5"
     }
   ],
   "metadata": {
@@ -7367,10 +7367,10 @@
       }
     ],
     "component": {
-      "bom-ref": "pkg:npm/@stll/fuzzy-search@1.4.4",
+      "bom-ref": "pkg:npm/@stll/fuzzy-search@1.4.5",
       "components": [
         {
-          "bom-ref": "pkg:cargo/stella-fuzzy-search@1.4.4",
+          "bom-ref": "pkg:cargo/stella-fuzzy-search@1.4.5",
           "externalReferences": [
             {
               "type": "vcs",
@@ -7387,9 +7387,9 @@
             }
           ],
           "name": "stella-fuzzy-search",
-          "purl": "pkg:cargo/stella-fuzzy-search@1.4.4",
+          "purl": "pkg:cargo/stella-fuzzy-search@1.4.5",
           "type": "application",
-          "version": "1.4.4"
+          "version": "1.4.5"
         },
         {
           "bom-ref": "pkg:cargo/stella-fuzzy-search-core-fuzz@0.0.0",
@@ -7400,7 +7400,7 @@
           "version": "0.0.0"
         },
         {
-          "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
+          "bom-ref": "pkg:cargo/stella-fuzzy-search-core@1.4.5",
           "externalReferences": [
             {
               "type": "vcs",
@@ -7421,9 +7421,9 @@
             }
           ],
           "name": "stella-fuzzy-search-core",
-          "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.4",
+          "purl": "pkg:cargo/stella-fuzzy-search-core@1.4.5",
           "type": "library",
-          "version": "1.4.4"
+          "version": "1.4.5"
         }
       ],
       "description": "Approximate substring matching for Node.js and Bun via a Rust Myers engine exposed through NAPI-RS.",
@@ -7447,9 +7447,9 @@
         }
       ],
       "name": "fuzzy-search",
-      "purl": "pkg:npm/%40stll/fuzzy-search@1.4.4",
+      "purl": "pkg:npm/%40stll/fuzzy-search@1.4.5",
       "type": "application",
-      "version": "1.4.4"
+      "version": "1.4.5"
     },
     "lifecycles": [
       {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.5
+
+### Patch Changes
+
+- [#291](https://github.com/stella/fuzzy-search/pull/291) [`6f2657d`](https://github.com/stella/fuzzy-search/commit/6f2657d58f54ffffff1e522462140f8fdc205b1c) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Expose typed bundles to Bun AOT consumers for the native search and Vite plugin entries.
+
+- [#288](https://github.com/stella/fuzzy-search/pull/288) [`fd9ad3d`](https://github.com/stella/fuzzy-search/commit/fd9ad3dd16fab7ca02146279c6ea4407909ecef7) Thanks [@jan-kubica](https://github.com/jan-kubica)! - Use explicit bounds in the distance loops.
+
 ## 1.4.4
 
 ### Patch Changes
