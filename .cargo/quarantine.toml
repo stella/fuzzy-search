@@ -1,4 +1,2 @@
 # Crate versions admitted before the five-day quarantine.
-excludes = [
-  "serde_json@1.0.157", # quarantine-expires: 2026-12-12T03:08:16.000Z
-]
+excludes = []
