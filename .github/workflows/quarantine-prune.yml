@@ -13,7 +13,7 @@ jobs:
     if: github.repository == 'stella/fuzzy-search'
     permissions:
       contents: read
-    uses: stella/.github/.github/workflows/quarantine-prune.yml@a7bf18e381807d6fc6d8dc62ae5e2611294c9337
+    uses: stella/.github/.github/workflows/quarantine-prune.yml@47e71d31b98ea7d10389970b77dabc7ed754ca0c
     secrets:
       CHANGELOG_APP_ID: ${{ secrets.CHANGELOG_APP_ID }}
       CHANGELOG_APP_PRIVATE_KEY: ${{ secrets.CHANGELOG_APP_PRIVATE_KEY }}
