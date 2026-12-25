@@ -2,7 +2,7 @@
 # stll-rust-policy-owned-v1: [["lints","workspace"]]
 [package]
 name = "stella-fuzzy-search-core"
-version = "1.4.4"
+version = "1.4.5"
 edition = "2024"
 rust-version = "1.100"
 description = "Approximate substring matching core"
