@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { distance, FuzzySearch } from "../src/index";
 import type { FuzzyMatch } from "../src/index";
@@ -88,8 +88,8 @@ const assertSpans = (matches: FuzzyMatch[], haystack: string): void => {
 };
 
 describe("Unicode matching contracts", () => {
-  test("distance laws hold over Unicode scalars", () => {
-    assertProperty(
+  test("distance laws hold over Unicode scalars", async () => {
+    await assertProperty(
       "unicode-distance-laws",
       fc.property(text, text, text, (a, b, c) => {
         for (const metric of ["levenshtein", "damerau-levenshtein"] as const) {
@@ -108,8 +108,8 @@ describe("Unicode matching contracts", () => {
     );
   });
 
-  test("small searches agree with exhaustive candidate windows", () => {
-    assertProperty(
+  test("small searches agree with exhaustive candidate windows", async () => {
+    await assertProperty(
       "unicode-candidate-reference",
       fc.property(
         pattern,
@@ -140,8 +140,8 @@ describe("Unicode matching contracts", () => {
     );
   });
 
-  test("exact searches return the brute-force non-overlapping spans", () => {
-    assertProperty(
+  test("exact searches return the brute-force non-overlapping spans", async () => {
+    await assertProperty(
       "unicode-exact-reference",
       fc.property(pattern, text, (needle, drawn) => {
         const haystack = `${drawn}\u00a0${needle}\u00a0${needle}`;
@@ -169,14 +169,14 @@ describe("Unicode matching contracts", () => {
     );
   });
 
-  test("enabled folding preserves the canonical match sequence", () => {
+  test("enabled folding preserves the canonical match sequence", async () => {
     const letters = fc
       .array(fc.constantFrom("a", "b", "é", "ř", "ñ"), {
         minLength: 3,
         maxLength: 8,
       })
       .map((chars) => chars.join(""));
-    assertProperty(
+    await assertProperty(
       "unicode-folding",
       fc.property(
         letters,
@@ -218,8 +218,8 @@ describe("Unicode matching contracts", () => {
     );
   });
 
-  test("adversarial long inputs stay within the work budget", () => {
-    assertProperty(
+  test("adversarial long inputs stay within the work budget", async () => {
+    await assertProperty(
       "unicode-work-budget",
       fc.property(
         fc.constantFrom("a", "\u0301", "😀", "\u00a0"),
