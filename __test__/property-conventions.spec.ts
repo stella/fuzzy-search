@@ -236,7 +236,7 @@ describe("property test conventions", () => {
     expect([...asserted].filter((file) => !reachable.has(file))).toEqual([]);
   });
   test("source samples and comments do not count as calls", () => {
-    const sample = `import { test } from "bun:test";\nimport fc from "fast-check";\nconst example = "fc.assert(value)";\n\`fc.check(value)\`;\n// fc.assert(value)\nconst pattern = /fc\\.assert\\(/u;`;
+    const sample = `import { test } from "bun:test";\nimport * as fc from "fast-check";\nconst example = "fc.assert(value)";\n\`fc.check(value)\`;\n// fc.assert(value)\nconst pattern = /fc\\.assert\\(/u;`;
     expect(callsFor(sample, "fast-check", ["assert", "check"])).toEqual([]);
   });
   test("imports after bun:test retain their aliases and helper ids", () => {

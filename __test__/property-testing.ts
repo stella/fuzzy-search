@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import seeds from "./property-seeds.json";
 
@@ -87,20 +87,20 @@ export const propertyConfig = <T>({
 };
 
 /** Committed replays always precede the deterministic generated pass. */
-export const assertProperty = <T>(
+export const assertProperty = async <T>(
   id: string,
-  property: fc.IProperty<T>,
+  property: fc.Property<T>,
   params?: Omit<fc.Parameters<T>, "seed" | "path">,
-): void => {
+): Promise<void> => {
   const config = propertyConfig(params === undefined ? {} : { params });
   const pinned = Object.entries(seeds).find(([key]) => key === id)?.[1] ?? [];
   for (const { seed, path } of pinned) {
-    fc.assert(property, {
+    await fc.assert(property, {
       seed,
       path,
       numRuns: 1,
       endOnFailure: true,
     });
   }
-  fc.assert(property, config);
+  await fc.assert(property, config);
 };
