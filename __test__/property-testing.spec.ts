@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   assertProperty,
@@ -7,8 +7,8 @@ import {
   PropertyTestConfigError,
 } from "./property-testing";
 
-test("property budgets scale without changing the generated seed", () => {
-  assertProperty(
+test("property budgets scale without changing the generated seed", async () => {
+  await assertProperty(
     "configuration-budget",
     fc.property(
       fc.integer({ min: 1, max: 50 }),
@@ -31,8 +31,8 @@ test("property budgets scale without changing the generated seed", () => {
   );
 });
 
-test("explicit replay configuration is preserved", () => {
-  assertProperty(
+test("explicit replay configuration is preserved", async () => {
+  await assertProperty(
     "configuration-replay",
     fc.property(
       fc.integer(),

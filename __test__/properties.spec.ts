@@ -10,7 +10,7 @@
  * Every tier uses deterministic generated runs plus pinned counterexample replay.
  */
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { FuzzySearch } from "../src/index";
 import { assertProperty, propertyTestTimeout } from "./property-testing";
@@ -229,8 +229,8 @@ function buildFS(pats: string[], k: number, wholeWords: boolean): FuzzySearch {
 // ─── Property 1: text field correctness ──────
 
 describe("property: text field", () => {
-  test("slice(start, end) === text for every match", () => {
-    assertProperty(
+  test("slice(start, end) === text for every match", async () => {
+    await assertProperty(
       "slice-start-end-text-for-every-match",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, false);
@@ -245,8 +245,8 @@ describe("property: text field", () => {
 // ─── Property 2: non-overlapping ─────────────
 
 describe("property: non-overlapping", () => {
-  test("no two consecutive matches overlap", () => {
-    assertProperty(
+  test("no two consecutive matches overlap", async () => {
+    await assertProperty(
       "no-two-consecutive-matches-overlap",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const matches = buildFS(pats, k, false).findIter(hay);
@@ -261,8 +261,8 @@ describe("property: non-overlapping", () => {
 // ─── Property 3: monotonic offsets ───────────
 
 describe("property: monotonic offsets", () => {
-  test("ascending start order, start < end", () => {
-    assertProperty(
+  test("ascending start order, start < end", async () => {
+    await assertProperty(
       "ascending-start-order-start-end",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const matches = buildFS(pats, k, false).findIter(hay);
@@ -282,8 +282,8 @@ describe("property: monotonic offsets", () => {
 // ─── Property 4: distance bound ─────────────
 
 describe("property: distance bound", () => {
-  test("distance <= max for every match", () => {
-    assertProperty(
+  test("distance <= max for every match", async () => {
+    await assertProperty(
       "distance-max-for-every-match",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const matches = buildFS(pats, k, false).findIter(hay);
@@ -303,8 +303,8 @@ describe("property: distance bound", () => {
 // correctness property.
 
 describe("property: distance correctness", () => {
-  test("distance equals levenshtein(pattern, text)", () => {
-    assertProperty(
+  test("distance equals levenshtein(pattern, text)", async () => {
+    await assertProperty(
       "distance-equals-levenshtein-pattern-text",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, false);
@@ -328,8 +328,8 @@ describe("property: distance correctness", () => {
 // (not the oracle).
 
 describe("property: oracle vs findIter", () => {
-  test("every findIter match is valid (exists in oracle region)", () => {
-    assertProperty(
+  test("every findIter match is valid (exists in oracle region)", async () => {
+    await assertProperty(
       "every-finditer-match-is-valid-exists-in-oracle-region",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, false);
@@ -346,8 +346,8 @@ describe("property: oracle vs findIter", () => {
     );
   });
 
-  test("oracle matches are a superset of findIter positions", () => {
-    assertProperty(
+  test("oracle matches are a superset of findIter positions", async () => {
+    await assertProperty(
       "oracle-matches-are-a-superset-of-finditer-positions",
       fc.property(
         // Use shorter inputs for oracle perf
@@ -377,8 +377,8 @@ describe("property: oracle vs findIter", () => {
     );
   });
 
-  test("findIter finds all oracle-identified regions", () => {
-    assertProperty(
+  test("findIter finds all oracle-identified regions", async () => {
+    await assertProperty(
       "finditer-finds-all-oracle-identified-regions",
       fc.property(
         // Small inputs so oracle is fast enough
@@ -441,8 +441,8 @@ describe("property: oracle vs findIter", () => {
 // ─── Property 7: wholeWords boundaries ───────
 
 describe("property: wholeWords boundaries", () => {
-  test("every wholeWords match is at word boundaries", () => {
-    assertProperty(
+  test("every wholeWords match is at word boundaries", async () => {
+    await assertProperty(
       "every-wholewords-match-is-at-word-boundaries",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const matches = buildFS(pats, k, true).findIter(hay);
@@ -468,7 +468,7 @@ describe("property: wholeWords boundaries", () => {
 // caught prefix-shadow bugs.
 
 describe("property: exact match always found", () => {
-  test("pattern surrounded by spaces is found", () => {
+  test("pattern surrounded by spaces is found", async () => {
     // Only alphanumeric patterns (word chars) so
     // wholeWords boundary checks pass.
     const wordPattern = fc.string({
@@ -478,7 +478,7 @@ describe("property: exact match always found", () => {
         ..."abcdefghijklmnopqrstuvwxyz0123456789".split(""),
       ),
     });
-    assertProperty(
+    await assertProperty(
       "pattern-surrounded-by-spaces-is-found",
       fc.property(
         fc.array(wordPattern, {
@@ -509,8 +509,8 @@ describe("property: exact match always found", () => {
 // ─── Property 9: replaceAll consistency ──────
 
 describe("property: replaceAll ↔ findIter", () => {
-  test("replaceAll matches findIter-based reconstruction", () => {
-    assertProperty(
+  test("replaceAll matches findIter-based reconstruction", async () => {
+    await assertProperty(
       "replaceall-matches-finditer-based-reconstruction",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, false);
@@ -536,8 +536,8 @@ describe("property: replaceAll ↔ findIter", () => {
 // ─── Property 10: isMatch ↔ findIter ────────
 
 describe("property: isMatch ↔ findIter", () => {
-  test("isMatch agrees with findIter length > 0", () => {
-    assertProperty(
+  test("isMatch agrees with findIter length > 0", async () => {
+    await assertProperty(
       "ismatch-agrees-with-finditer-length-0",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, true);
@@ -550,8 +550,8 @@ describe("property: isMatch ↔ findIter", () => {
 // ─── Property 11: distance 0 = exact match ──
 
 describe("property: distance 0 correctness", () => {
-  test("distance 0 matches are exact substrings", () => {
-    assertProperty(
+  test("distance 0 matches are exact substrings", async () => {
+    await assertProperty(
       "distance-0-matches-are-exact-substrings",
       fc.property(patterns, haystack, (pats, hay) => {
         const fs = buildFS(pats, 0, false);
@@ -571,8 +571,8 @@ describe("property: distance 0 correctness", () => {
 // bugs where Myers gives wrong distance values.
 
 describe("property: levenshtein oracle on every match", () => {
-  test("oracle distance equals reported distance", () => {
-    assertProperty(
+  test("oracle distance equals reported distance", async () => {
+    await assertProperty(
       "oracle-distance-equals-reported-distance",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, false);
@@ -591,8 +591,8 @@ describe("property: levenshtein oracle on every match", () => {
 // for that single pattern alone must also find it.
 
 describe("property: single vs multi-pattern", () => {
-  test("multi-pattern match implies single-pattern match", () => {
-    assertProperty(
+  test("multi-pattern match implies single-pattern match", async () => {
+    await assertProperty(
       "multi-pattern-match-implies-single-pattern-match",
       fc.property(
         fc.array(
@@ -629,8 +629,8 @@ describe("property: single vs multi-pattern", () => {
 // insisting on one exact alignment.
 
 describe("property: strict oracle (single pattern)", () => {
-  test("every library match exists in oracle", () => {
-    assertProperty(
+  test("every library match exists in oracle", async () => {
+    await assertProperty(
       "every-library-match-exists-in-oracle",
       fc.property(
         // Patterns at least 2 chars longer than
@@ -667,8 +667,8 @@ describe("property: strict oracle (single pattern)", () => {
     );
   });
 
-  test("every oracle match is covered by library", () => {
-    assertProperty(
+  test("every oracle match is covered by library", async () => {
+    await assertProperty(
       "every-oracle-match-is-covered-by-library",
       fc.property(
         fc.string({ minLength: 4, maxLength: 8 }),
@@ -720,7 +720,7 @@ describe("property: strict oracle (single pattern)", () => {
 // the results.
 
 describe("property: normalization idempotence", () => {
-  test("ASCII text: norm vs no-norm produce same matches", () => {
+  test("ASCII text: norm vs no-norm produce same matches", async () => {
     const asciiStr = fc.string({
       minLength: 0,
       maxLength: 100,
@@ -733,7 +733,7 @@ describe("property: normalization idempotence", () => {
       maxLength: 10,
       unit: fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz".split("")),
     });
-    assertProperty(
+    await assertProperty(
       "ascii-text-norm-vs-no-norm-produce-same-matches",
       fc.property(
         fc.array(asciiPat, {
@@ -777,7 +777,7 @@ function stripDiacritics(s: string): string {
 }
 
 describe("property: diacritics normalization oracle", () => {
-  test("norm matches have correct normalized distance", () => {
+  test("norm matches have correct normalized distance", async () => {
     // Czech-like chars for realistic coverage.
     const czChar = fc.constantFrom(
       ..."aábcčdďeéěfghiíjklmnňoópqrřsštťuúůvwxyýzž ".split(""),
@@ -792,7 +792,7 @@ describe("property: diacritics normalization oracle", () => {
       maxLength: 10,
       unit: czChar,
     });
-    assertProperty(
+    await assertProperty(
       "norm-matches-have-correct-normalized-distance",
       fc.property(
         fc.array(czPat, {
@@ -829,8 +829,8 @@ describe("property: diacritics normalization oracle", () => {
 // ─── Property 17: case insensitive oracle ────
 
 describe("property: case insensitive oracle", () => {
-  test("CI matches have correct lowered distance", () => {
-    assertProperty(
+  test("CI matches have correct lowered distance", async () => {
+    await assertProperty(
       "ci-matches-have-correct-lowered-distance",
       fc.property(
         fc.array(
@@ -875,8 +875,8 @@ describe("property: case insensitive oracle", () => {
 // selection and priority logic.
 
 describe("property: overlapping prefix patterns", () => {
-  test("prefix chain: every match is valid", () => {
-    assertProperty(
+  test("prefix chain: every match is valid", async () => {
+    await assertProperty(
       "prefix-chain-every-match-is-valid",
       fc.property(
         // Generate a base word and build prefix chain
@@ -911,8 +911,8 @@ describe("property: overlapping prefix patterns", () => {
 // ─── Property 19: distance 3 ────────────────
 
 describe("property: distance 3", () => {
-  test("distance 3 matches are all valid", () => {
-    assertProperty(
+  test("distance 3 matches are all valid", async () => {
+    await assertProperty(
       "distance-3-matches-are-all-valid",
       fc.property(
         fc.array(
@@ -980,8 +980,8 @@ describe("property: wholeWords candidate validity", () => {
     },
   );
 
-  test("wholeWords returns valid non-overlapping candidates at word boundaries", () => {
-    assertProperty("whole-words-candidate-validity", candidateValidity);
+  test("wholeWords returns valid non-overlapping candidates at word boundaries", async () => {
+    await assertProperty("whole-words-candidate-validity", candidateValidity);
   });
 });
 
@@ -992,8 +992,8 @@ describe("property: wholeWords candidate validity", () => {
 // of matched text regions.
 
 describe("property: distance monotonicity", () => {
-  test("dist k matches are reachable at dist k+1", () => {
-    assertProperty(
+  test("dist k matches are reachable at dist k+1", async () => {
+    await assertProperty(
       "dist-k-matches-are-reachable-at-dist-k-1",
       fc.property(
         fc.array(
@@ -1043,8 +1043,8 @@ describe("property: distance monotonicity", () => {
 // distance k of THAT specific pattern.
 
 describe("property: pattern index correctness", () => {
-  test("m.pattern indexes the correct pattern", () => {
-    assertProperty(
+  test("m.pattern indexes the correct pattern", async () => {
+    await assertProperty(
       "m-pattern-indexes-the-correct-pattern",
       fc.property(
         fc.array(
@@ -1083,8 +1083,8 @@ describe("property: pattern index correctness", () => {
 // memory, hash map ordering, etc.
 
 describe("property: determinism", () => {
-  test("same input always produces same output", () => {
-    assertProperty(
+  test("same input always produces same output", async () => {
+    await assertProperty(
       "same-input-always-produces-same-output",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, false);
@@ -1109,7 +1109,7 @@ describe("property: determinism", () => {
 // offsets. slice(start, end) must equal text.
 
 describe("property: supplementary plane offsets", () => {
-  test("emoji text: offsets are correct", () => {
+  test("emoji text: offsets are correct", async () => {
     const emojiStr = fc.string({
       minLength: 0,
       maxLength: 40,
@@ -1120,7 +1120,7 @@ describe("property: supplementary plane offsets", () => {
       maxLength: 6,
       unit: fc.constantFrom(..."abcdefgh".split("")),
     });
-    assertProperty(
+    await assertProperty(
       "emoji-text-offsets-are-correct",
       fc.property(
         fc.array(emojiPat, {
@@ -1148,8 +1148,8 @@ describe("property: supplementary plane offsets", () => {
 // pattern's distance.
 
 describe("property: mixed distances per pattern", () => {
-  test("each match respects its own max distance", () => {
-    assertProperty(
+  test("each match respects its own max distance", async () => {
+    await assertProperty(
       "each-match-respects-its-own-max-distance",
       fc.property(
         fc.array(
@@ -1192,7 +1192,7 @@ describe("property: mixed distances per pattern", () => {
 // catches interaction bugs.
 
 describe("property: all features combined", () => {
-  test("norm + CI + wholeWords: all matches valid", () => {
+  test("norm + CI + wholeWords: all matches valid", async () => {
     const czChar = fc.constantFrom(
       ..."aábcčdďeéěfghiíjklmnňoópqrřsštťuúůvwxyýzž ABCČDĎEÉĚ".split(""),
     );
@@ -1206,7 +1206,7 @@ describe("property: all features combined", () => {
       maxLength: 8,
       unit: czChar,
     });
-    assertProperty(
+    await assertProperty(
       "norm-ci-wholewords-all-matches-valid",
       fc.property(
         fc.array(czPat, {
@@ -1255,8 +1255,8 @@ describe("property: all features combined", () => {
 // it must be found regardless of distance setting.
 
 describe("property: no false negatives on exact", () => {
-  test("exact substring always found (no wholeWords)", () => {
-    assertProperty(
+  test("exact substring always found (no wholeWords)", async () => {
+    await assertProperty(
       "exact-substring-always-found-no-wholewords",
       fc.property(
         fc.string({
@@ -1333,8 +1333,8 @@ function damerauLev(a: string, b: string): number {
 }
 
 describe("property: Damerau distance oracle", () => {
-  test("every Damerau match has correct OSA distance", () => {
-    assertProperty(
+  test("every Damerau match has correct OSA distance", async () => {
+    await assertProperty(
       "every-damerau-match-has-correct-osa-distance",
       fc.property(
         fc.array(
@@ -1378,8 +1378,8 @@ describe("property: Damerau distance oracle", () => {
 // distance 2 in Levenshtein).
 
 describe("property: Damerau finds transpositions", () => {
-  test("Damerau finds >= Levenshtein matches", () => {
-    assertProperty(
+  test("Damerau finds >= Levenshtein matches", async () => {
+    await assertProperty(
       "damerau-finds-levenshtein-matches",
       fc.property(
         fc.array(
@@ -1449,7 +1449,7 @@ for (const ww of [false, true]) {
 }
 
 describe("property: cartesian options × distance", () => {
-  test("all 16 combos: every match is valid", () => {
+  test("all 16 combos: every match is valid", async () => {
     const czChar = fc.constantFrom(
       ..."aábcčdďeéěfghiíjklmnňoópqrřsštťuúůvwxyýzž ABCČDĎEÉĚ.,!?-".split(""),
     );
@@ -1463,7 +1463,7 @@ describe("property: cartesian options × distance", () => {
       maxLength: 60,
       unit: czChar,
     });
-    assertProperty(
+    await assertProperty(
       "all-16-combos-every-match-is-valid",
       fc.property(
         fc.array(czPat, {
@@ -1537,8 +1537,8 @@ describe("property: cartesian options × distance", () => {
 // crashes, double-matches, or incorrect results.
 
 describe("property: duplicate patterns", () => {
-  test("duplicated patterns produce valid matches", () => {
-    assertProperty(
+  test("duplicated patterns produce valid matches", async () => {
+    await assertProperty(
       "duplicated-patterns-produce-valid-matches",
       fc.property(
         fc.string({
@@ -1577,8 +1577,8 @@ describe("property: duplicate patterns", () => {
 // chains.
 
 describe("property: substring patterns", () => {
-  test("contained patterns produce valid matches", () => {
-    assertProperty(
+  test("contained patterns produce valid matches", async () => {
+    await assertProperty(
       "contained-patterns-produce-valid-matches",
       fc.property(
         fc.string({
@@ -1618,13 +1618,13 @@ describe("property: substring patterns", () => {
 // Catches bit-overflow bugs in the u64 vectors.
 
 describe("property: long patterns", () => {
-  test("patterns 50-63 chars: matches valid", () => {
+  test("patterns 50-63 chars: matches valid", async () => {
     const longPat = fc.string({
       minLength: 50,
       maxLength: 63,
       unit: fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz".split("")),
     });
-    assertProperty(
+    await assertProperty(
       "patterns-50-63-chars-matches-valid",
       fc.property(
         longPat,
@@ -1654,8 +1654,8 @@ describe("property: long patterns", () => {
 // distance 4-5 on realistic-length patterns.
 
 describe("property: high distance (4-5)", () => {
-  test("distance 4-5: all matches valid", () => {
-    assertProperty(
+  test("distance 4-5: all matches valid", async () => {
+    await assertProperty(
       "distance-4-5-all-matches-valid",
       fc.property(
         fc.string({
@@ -1690,7 +1690,7 @@ describe("property: high distance (4-5)", () => {
 // UTF-16 offset logic for multi-byte text.
 
 describe("property: CJK text", () => {
-  test("CJK + Latin mix: matches valid", () => {
+  test("CJK + Latin mix: matches valid", async () => {
     const cjkChar = fc.constantFrom(
       ..."abcdefgh東京日本裁判所大阪名古屋 ".split(""),
     );
@@ -1704,7 +1704,7 @@ describe("property: CJK text", () => {
       maxLength: 60,
       unit: cjkChar,
     });
-    assertProperty(
+    await assertProperty(
       "cjk-latin-mix-matches-valid",
       fc.property(
         fc.array(cjkPat, {
@@ -1728,8 +1728,8 @@ describe("property: CJK text", () => {
 // ─── Property 34: score always in [0, 1] ─────
 
 describe("property: score in [0, 1]", () => {
-  test("every match has score in [0, 1]", () => {
-    assertProperty(
+  test("every match has score in [0, 1]", async () => {
+    await assertProperty(
       "every-match-has-score-in-0-1",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, false);
@@ -1741,8 +1741,8 @@ describe("property: score in [0, 1]", () => {
     );
   });
 
-  test("score = 1 iff distance = 0", () => {
-    assertProperty(
+  test("score = 1 iff distance = 0", async () => {
+    await assertProperty(
       "score-1-iff-distance-0",
       fc.property(patterns, haystack, maxDist, (pats, hay, k) => {
         const fs = buildFS(pats, k, false);
@@ -1761,8 +1761,8 @@ describe("property: score in [0, 1]", () => {
 // ─── Property 35: kBest cap ─────────────────
 
 describe("property: kBest cap", () => {
-  test("kBest=N never returns more than N matches", () => {
-    assertProperty(
+  test("kBest=N never returns more than N matches", async () => {
+    await assertProperty(
       "kbest-n-never-returns-more-than-n-matches",
       fc.property(
         patterns,
@@ -1788,8 +1788,8 @@ describe("property: kBest cap", () => {
     );
   });
 
-  test("kBest output is sorted by score descending", () => {
-    assertProperty(
+  test("kBest output is sorted by score descending", async () => {
+    await assertProperty(
       "kbest-output-is-sorted-by-score-descending",
       fc.property(
         patterns,
@@ -1821,8 +1821,8 @@ describe("property: kBest cap", () => {
 // ─── Property 36: minScore filter ───────────
 
 describe("property: minScore filter", () => {
-  test("every returned match has score >= minScore", () => {
-    assertProperty(
+  test("every returned match has score >= minScore", async () => {
+    await assertProperty(
       "every-returned-match-has-score-minscore",
       fc.property(
         patterns,
@@ -1851,8 +1851,8 @@ describe("property: minScore filter", () => {
     );
   });
 
-  test("minScore filtered set is a subset of unfiltered", () => {
-    assertProperty(
+  test("minScore filtered set is a subset of unfiltered", async () => {
+    await assertProperty(
       "minscore-filtered-set-is-a-subset-of-unfiltered",
       fc.property(
         patterns,
