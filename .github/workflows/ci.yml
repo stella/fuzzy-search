@@ -153,7 +153,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: stella/.github/.github/actions/changeset-policy@47e71d31b98ea7d10389970b77dabc7ed754ca0c
+      - uses: stella/.github/.github/actions/changeset-policy@3696140ee165bd795c038c15e48d33806a8856ac
         with:
           release-paths: |
             src/**
@@ -219,7 +219,7 @@ jobs:
   napi-ci:
     if: ${{ always() && !cancelled() && needs.check-changes.result == 'success' && (github.event_name != 'pull_request' || needs.trust-check.outputs.trusted == 'true') }}
     needs: [check-changes, trust-check]
-    uses: stella/.github/.github/workflows/rust-napi-ci.yml@47e71d31b98ea7d10389970b77dabc7ed754ca0c
+    uses: stella/.github/.github/workflows/rust-napi-ci.yml@3696140ee165bd795c038c15e48d33806a8856ac
     with:
       # Pull requests run one Ubuntu job; the merge queue runs every platform.
       scope: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
@@ -355,7 +355,7 @@ jobs:
           (cd wasm && bun pm pack --ignore-scripts --destination "$RUNNER_TEMP/pack")
       - name: Check declared imports
         if: needs.check-changes.outputs.build-changed == 'true'
-        uses: stella/.github/.github/actions/npm-declared-imports@47e71d31b98ea7d10389970b77dabc7ed754ca0c
+        uses: stella/.github/.github/actions/npm-declared-imports@3696140ee165bd795c038c15e48d33806a8856ac
         with:
           packages: |
             .
